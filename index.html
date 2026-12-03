@@ -530,6 +530,8 @@ tbody tr:hover .note-input,.note-input:focus{border-bottom-color:var(--border-st
 .ip-ta:focus{border-color:var(--brand)}
 
 /* ─── COUNTERTOP SECTION ─── */
+.ct-embed{overflow-x:auto}
+#ct-frame{display:block;width:100%;min-width:980px;height:calc(100vh - 110px);min-height:500px;border:0;background:#fff}
 .ct-wrap{max-width:1100px;margin:0 auto;padding:20px 16px}
 .ct-tabs-nav{display:flex;gap:0;background:var(--surface-2);border:1px solid var(--border);border-radius:10px 10px 0 0;overflow:hidden;margin-bottom:0}
 .ct-tab-btn{flex:1;padding:11px 8px;background:none;border:none;border-bottom:3px solid transparent;color:var(--text-3);font-family:inherit;font-weight:700;font-size:.75rem;cursor:pointer;text-transform:uppercase;letter-spacing:.05em;transition:all .15s}
@@ -978,7 +980,6 @@ tbody td{padding:7px 10px}
         <button class="ovf-item" role="menuitem" onclick="switchSection('invoice')">Create invoice</button>
         <button class="ovf-item" role="menuitem" onclick="printProposal()">Customer proposal</button>
         <button class="ovf-item" role="menuitem" onclick="openInsuranceBid()">Insurance bid</button>
-        <button class="ovf-item" role="menuitem" onclick="printEstimate()">Internal estimate</button>
         <div class="ovf-sep"></div>
         <button class="ovf-item" role="menuitem" onclick="openSettings()">Pricing settings</button>
         <button class="ovf-item" role="menuitem" onclick="toggleTheme()">Light / dark theme</button>
@@ -1330,170 +1331,9 @@ tbody td{padding:7px 10px}
 </div>
 </div><!-- /section-invoice -->
 
-<!-- COUNTERTOP SECTION -->
+<!-- COUNTERTOPS: the original Granite E-Suite, unchanged (countertops.html), shown in a frame -->
 <div id="section-countertops" class="app-section">
-<div class="ct-wrap">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px">
-    <div>
-      <div style="font-size:1.05rem;font-weight:800;color:var(--text-1)">&#129695; Countertop Estimator</div>
-      <div style="font-size:.77rem;color:var(--text-3);margin-top:2px">Granite, Quartz &amp; Stone — Full Job Costing</div>
-    </div>
-    <div style="display:flex;gap:8px">
-      <button onclick="ctSendToProposal()" class="hdr-btn" style="font-size:.78rem">&#128196; Send to Proposal</button>
-      <button onclick="ctClear()" class="hdr-btn" style="font-size:.78rem">&#10010; New</button>
-    </div>
-  </div>
-
-  <!-- Rates bar -->
-  <div class="ct-rates-bar">
-    <div class="ct-rate-item"><label>Basic Labor ($/sqft)</label><input type="number" id="ct-labor-basic" value="15" step="0.5" min="0" oninput="ctRecalc()"></div>
-    <div class="ct-rate-item"><label>Premium Labor ($/sqft)</label><input type="number" id="ct-labor-prem" value="16.50" step="0.5" min="0" oninput="ctRecalc()"></div>
-    <div class="ct-rate-item"><label>Custom Labor ($/sqft)</label><input type="number" id="ct-labor-cust" value="18" step="0.5" min="0" oninput="ctRecalc()"></div>
-    <div class="ct-rate-item"><label>Waste Factor %</label><input type="number" id="ct-waste" value="10" step="1" min="0" max="50" oninput="ctRecalc()"></div>
-    <div class="ct-rate-item"><label>Min Job ($)</label><input type="number" id="ct-min-job" value="750" step="50" min="0" oninput="ctRecalc()"></div>
-  </div>
-
-  <!-- Sink/add-on pricing -->
-  <div class="ct-rates-bar" style="margin-top:-8px">
-    <div class="ct-rate-item"><label>Kitchen Sink Cost</label><input type="number" id="ct-ksink-cost" value="85" step="5" min="0" oninput="ctRecalc()"></div>
-    <div class="ct-rate-item"><label>Kitchen Sink Price</label><input type="number" id="ct-ksink-price" value="85" step="5" min="0" oninput="ctRecalc()"></div>
-    <div class="ct-rate-item"><label>Bath Sink Cost</label><input type="number" id="ct-bsink-cost" value="25" step="5" min="0" oninput="ctRecalc()"></div>
-    <div class="ct-rate-item"><label>Bath Sink Price</label><input type="number" id="ct-bsink-price" value="25" step="5" min="0" oninput="ctRecalc()"></div>
-    <div class="ct-rate-item"><label>Cutout Price</label><input type="number" id="ct-cutout-price" value="0" step="5" min="0" oninput="ctRecalc()"></div>
-  </div>
-
-  <!-- Add-on rates -->
-  <div class="ct-rates-bar" style="margin-top:-8px">
-    <div class="ct-rate-item"><label>Tear-out Cost ($/sqft)</label><input type="number" id="ct-tearout-cost" value="3" step="0.5" min="0" oninput="ctRecalc()"></div>
-    <div class="ct-rate-item"><label>Tear-out Price ($/sqft)</label><input type="number" id="ct-tearout-price" value="5" step="0.5" min="0" oninput="ctRecalc()"></div>
-    <div class="ct-rate-item"><label>Plumbing Cost (ea)</label><input type="number" id="ct-plumb-cost" value="75" step="5" min="0" oninput="ctRecalc()"></div>
-    <div class="ct-rate-item"><label>Plumbing Price (ea)</label><input type="number" id="ct-plumb-price" value="125" step="5" min="0" oninput="ctRecalc()"></div>
-    <div class="ct-rate-item"><label>Trip Charge Price</label><input type="number" id="ct-trip-price" value="95" step="5" min="0" oninput="ctRecalc()"></div>
-    <div class="ct-rate-item"><label>Trip Charge Cost</label><input type="number" id="ct-trip-cost" value="0" step="5" min="0" oninput="ctRecalc()"></div>
-  </div>
-
-  <!-- Tabs -->
-  <div class="ct-tabs-nav">
-    <button class="ct-tab-btn ct-active" id="cttab-meas-btn" onclick="ctSwitchTab('meas')">1. Measurements &amp; Labor</button>
-    <button class="ct-tab-btn" id="cttab-slabs-btn" onclick="ctSwitchTab('slabs')">2. Stone &amp; Slabs</button>
-    <button class="ct-tab-btn" id="cttab-price-btn" onclick="ctSwitchTab('price')">3. Pricing Summary</button>
-    <button class="ct-tab-btn" id="cttab-est-btn" onclick="ctSwitchTab('est')">4. Estimate</button>
-  </div>
-
-  <!-- TAB 1: Measurements -->
-  <div class="ct-panel ct-active" id="cttab-meas">
-    <div class="ct-section-lbl">Sections</div>
-    <div class="ct-info-note">Each row = one countertop section (kitchen island, bathroom vanity, etc.). Enter length, depth in inches; backsplash length in LF.</div>
-    <div class="table-wrap" style="overflow-x:auto">
-      <table class="ct-table">
-        <thead><tr>
-          <th>Section Name</th><th>Material</th><th>Thickness</th><th>Edge Profile</th>
-          <th>Length (in)</th><th>Depth (in)</th><th>Backsplash H"</th><th>BS Len (in)</th>
-          <th>Labor Tier</th><th>Sinks</th><th>Sqft</th><th>Row Total</th><th></th>
-        </tr></thead>
-        <tbody id="ct-section-body"></tbody>
-      </table>
-    </div>
-    <button class="ct-add-btn" onclick="ctAddSection()">+ Add Section</button>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:16px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:14px">
-      <div><div style="font-size:.65rem;text-transform:uppercase;letter-spacing:.05em;color:var(--text-3);font-weight:700;margin-bottom:2px">Total Sqft</div><div id="ct-total-sqft" style="font-size:1.1rem;font-weight:800;color:var(--text-1)">0.00</div></div>
-      <div><div style="font-size:.65rem;text-transform:uppercase;letter-spacing:.05em;color:var(--text-3);font-weight:700;margin-bottom:2px">With Waste</div><div id="ct-sqft-waste" style="font-size:1.1rem;font-weight:800;color:var(--text-1)">0.00</div></div>
-      <div><div style="font-size:.65rem;text-transform:uppercase;letter-spacing:.05em;color:var(--text-3);font-weight:700;margin-bottom:2px">Labor Cost</div><div id="ct-labor-cost" style="font-size:1.1rem;font-weight:800;color:var(--text-1)">$0.00</div></div>
-      <div><div style="font-size:.65rem;text-transform:uppercase;letter-spacing:.05em;color:var(--text-3);font-weight:700;margin-bottom:2px">Sink Cost</div><div id="ct-sink-cost-disp" style="font-size:1.1rem;font-weight:800;color:var(--text-1)">$0.00</div></div>
-      <div><div style="font-size:.65rem;text-transform:uppercase;letter-spacing:.05em;color:var(--text-3);font-weight:700;margin-bottom:2px">Tab 1 Total</div><div id="ct-t1-total" style="font-size:1.1rem;font-weight:800;color:var(--brand)">$0.00</div></div>
-    </div>
-  </div>
-
-  <!-- TAB 2: Stone & Slabs -->
-  <div class="ct-panel" id="cttab-slabs">
-    <div class="ct-info-note">&#128204; Total sqft with waste: <strong id="ct-slab-sqft-ref">0.00 sq ft</strong> — use this to figure how many slabs to order.</div>
-    <div class="ct-section-lbl">Slabs Ordered</div>
-    <div class="table-wrap" style="overflow-x:auto">
-      <table class="ct-table">
-        <thead><tr><th>Stone Name</th><th>Type</th><th>Qty</th><th>$/Slab</th><th>Line Total</th><th></th></tr></thead>
-        <tbody id="ct-slab-body"></tbody>
-      </table>
-    </div>
-    <button class="ct-add-btn" onclick="ctAddSlab()">+ Add Slab</button>
-    <div style="margin-top:14px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:12px 16px;display:flex;gap:24px;flex-wrap:wrap">
-      <div><div style="font-size:.65rem;text-transform:uppercase;letter-spacing:.05em;color:var(--text-3);font-weight:700;margin-bottom:2px">Stone Cost Total</div><div id="ct-stone-cost" style="font-size:1.1rem;font-weight:800;color:var(--text-1)">$0.00</div></div>
-    </div>
-  </div>
-
-  <!-- TAB 3: Pricing Summary -->
-  <div class="ct-panel" id="cttab-price">
-    <div class="ct-summary-grid">
-      <div class="ct-cost-box">
-        <h3>&#128200; Your Costs</h3>
-        <div class="ct-cost-row"><span>Labor</span><span id="ct-p3-labor">$0.00</span></div>
-        <div class="ct-cost-row"><span>Stone / Slabs</span><span id="ct-p3-stone">$0.00</span></div>
-        <div class="ct-cost-row"><span>Sinks (your cost)</span><span id="ct-p3-sinks">$0.00</span></div>
-        <div class="ct-cost-row"><span>Add-ons (your cost)</span><span id="ct-p3-addons">$0.00</span></div>
-        <div class="ct-cost-row ct-total"><span>Total Cost</span><span id="ct-p3-total-cost">$0.00</span></div>
-      </div>
-      <div class="ct-profit-box">
-        <div style="font-size:.65rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3);margin-bottom:3px">Markup %</div>
-        <div class="ct-markup-row">
-          <input type="number" id="ct-markup-pct" value="35" min="0" max="200" step="1" oninput="ctRecalc()">
-          <span style="font-size:.83rem;color:var(--text-2)">%</span>
-          <button class="ct-margin-btn" onclick="ctSetMarkup(20)">20%</button>
-          <button class="ct-margin-btn" onclick="ctSetMarkup(30)">30%</button>
-          <button class="ct-margin-btn" onclick="ctSetMarkup(40)">40%</button>
-          <button class="ct-margin-btn" onclick="ctSetMarkup(50)">50%</button>
-        </div>
-        <div style="margin-top:12px">
-          <div style="font-size:.65rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3);margin-bottom:3px">Sell Price</div>
-          <div id="ct-p3-sell" style="font-size:1.4rem;font-weight:800;color:var(--brand)">$0.00</div>
-        </div>
-        <div style="margin-top:10px">
-          <div style="font-size:.65rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3);margin-bottom:3px">Gross Profit &amp; Margin</div>
-          <div id="ct-p3-profit" style="font-size:1rem;font-weight:700;color:var(--text-1)">$0.00 &nbsp;—&nbsp; 0.0%</div>
-        </div>
-        <div style="margin-top:12px">
-          <div style="font-size:.65rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3);margin-bottom:3px">Min Job Applied?</div>
-          <div id="ct-p3-min" style="font-size:.83rem;color:var(--text-2)">No</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- TAB 4: Estimate -->
-  <div class="ct-panel" id="cttab-est">
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px">
-      <div><label style="font-size:.68rem;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:3px">Customer Name</label><input type="text" id="ct-cust-name" style="width:100%;padding:6px 9px;border:1px solid var(--border);border-radius:6px;background:var(--surface-2);color:var(--text-1);font-size:.88rem;font-family:inherit" placeholder="Full name"></div>
-      <div><label style="font-size:.68rem;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:3px">Job Address</label><input type="text" id="ct-job-addr" style="width:100%;padding:6px 9px;border:1px solid var(--border);border-radius:6px;background:var(--surface-2);color:var(--text-1);font-size:.88rem;font-family:inherit" placeholder="Street address"></div>
-      <div><label style="font-size:.68rem;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:3px">Stone Name</label><input type="text" id="ct-stone-name" style="width:100%;padding:6px 9px;border:1px solid var(--border);border-radius:6px;background:var(--surface-2);color:var(--text-1);font-size:.88rem;font-family:inherit" placeholder="e.g. Luna Pearl Granite"></div>
-      <div><label style="font-size:.68rem;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:3px">Date</label><input type="date" id="ct-date" style="width:100%;padding:6px 9px;border:1px solid var(--border);border-radius:6px;background:var(--surface-2);color:var(--text-1);font-size:.88rem;font-family:inherit"></div>
-    </div>
-
-    <div class="ct-section-lbl">Add-ons</div>
-    <div class="ct-addon-btns">
-      <button class="ct-addon-btn" onclick="ctAddAddon('tearout')">&#43; Tear-out</button>
-      <button class="ct-addon-btn" onclick="ctAddAddon('plumbing')">&#43; Plumbing</button>
-      <button class="ct-addon-btn" onclick="ctAddAddon('trip')">&#43; Trip Charge</button>
-      <button class="ct-addon-btn" onclick="ctAddAddon('custom')">&#43; Custom Line</button>
-    </div>
-
-    <div class="ct-section-lbl" style="margin-top:16px">Price Lines</div>
-    <div id="ct-price-lines"></div>
-    <div id="ct-extras-lines"></div>
-
-    <div style="margin-top:12px;padding-top:12px;border-top:2px solid var(--text-1);display:flex;justify-content:space-between;align-items:center">
-      <span style="font-size:.9rem;font-weight:700;color:var(--text-2)">TOTAL</span>
-      <span id="ct-final-total" style="font-size:1.3rem;font-weight:800;color:var(--brand)">$0.00</span>
-    </div>
-
-    <div style="margin-top:16px">
-      <label style="font-size:.68rem;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:3px">Scope of Work</label>
-      <textarea id="ct-scope" rows="5" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:7px;background:var(--surface-2);color:var(--text-1);font-size:.83rem;font-family:inherit;resize:vertical;line-height:1.6" placeholder="Auto-generated scope will appear here…"></textarea>
-    </div>
-
-    <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">
-      <button onclick="ctPrintEstimate()" class="hdr-btn" style="background:var(--brand);color:#fff;border-color:var(--brand)">&#128438; Print Estimate</button>
-      <button onclick="ctSendToProposal()" class="hdr-btn">&#128196; Send to Main Estimator</button>
-    </div>
-  </div>
-</div>
+  <div class="ct-embed"><iframe id="ct-frame" title="Countertop estimator"></iframe></div>
 </div>
 
 <!-- XACTIMATE SECTION -->
@@ -4227,12 +4067,14 @@ function cnHtml(type){
 // Has its own line items, so it never changes the estimate. Customer details are shared with the Estimator
 // section, and the invoice is saved with the job.
 const IV_TERMS={receipt:'Due on receipt',d7:'Due in 7 days',d15:'Due in 15 days',d30:'Due in 30 days'};
+const IV_STYLES={detailed:'Detailed: price on every line',summary:'Summary: work done and total, no line prices'};
 const ivLine=()=>({desc:'',qty:'1',price:''});
-function ivBlank(){ return {num:'',date:'',terms:'receipt',tax:'',paid:'',notes:'',items:[ivLine()]}; }
+function ivBlank(){ return {num:'',date:'',terms:'receipt',style:'detailed',tax:'',paid:'',notes:'',items:[ivLine()]}; }
 function ivNormalize(o){
   const b=ivBlank(); if(!o||typeof o!=='object') return b;
   ['num','date','tax','paid','notes'].forEach(k=>{ if(o[k]!=null) b[k]=String(o[k]); });
   if(IV_TERMS[o.terms]) b.terms=o.terms;
+  if(IV_STYLES[o.style]) b.style=o.style;
   if(Array.isArray(o.items)&&o.items.length) b.items=o.items.map(x=>({desc:String(x?.desc??''),qty:String(x?.qty??''),price:String(x?.price??'')}));
   return b;
 }
@@ -4294,6 +4136,8 @@ function ivRender(){
   const c=rhInvoice, v=id=>escHtml(document.getElementById(id)?.value||'');
   const cust=(id,label,ph,type='text')=>`<label class="cn-f">${label}<input class="pr-input" type="${type}" value="${v(id)}" placeholder="${ph}" oninput="ivCust('${id}',this.value)"></label>`;
   b.innerHTML=`
+    <label class="cn-f cn-kind">Invoice style<select class="pr-sel" id="iv-style" onchange="ivSet('style',this.value)">${Object.entries(IV_STYLES).map(([k,l])=>`<option value="${k}"${k===c.style?' selected':''}>${l}</option>`).join('')}</select></label>
+
     <div class="card-main">
       <div class="ip-step"><span class="ip-n">01</span><span class="main-section-title">Customer &amp; invoice details</span></div>
       <div class="cn-grid">
@@ -4348,7 +4192,7 @@ function ivRender(){
 function ivHtml(){
   if(!ivReady()) return '';
   ivEnsureDate();
-  const c=rhInvoice, m=ivMoney(), e=escHtml, v=id=>(document.getElementById(id)?.value||'').trim();
+  const c=rhInvoice, sum=c.style==='summary', m=ivMoney(), e=escHtml, v=id=>(document.getElementById(id)?.value||'').trim();
   const ADDR='910 Washington Blvd, Abilene, TX 79601';
   const date=new Date(c.date+'T12:00:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
   const blk=(label,vals)=>`<div class="to"><h4>${label}</h4>${vals.filter(Boolean).map((x,i)=>`<p>${i?e(x):`<b>${e(x)}</b>`}</p>`).join('')||'<p class="line"></p>'}</div>`;
@@ -4384,8 +4228,8 @@ function ivHtml(){
       ${blk('Bill To',[v('f-name'),v('f-phone'),v('f-email')])}
       ${blk('Job Location',[v('f-addr'),[v('f-city'),v('f-zip')].filter(Boolean).join(' ')])}
     </div>
-    <table class="it"><thead><tr><th>Description</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Amount</th></tr></thead><tbody>
-      ${ivItems().map(x=>`<tr><td>${e(x.desc.trim()).replace(/\n/g,'<br>')}</td><td class="r">${cnNum(x.qty)??1}</td><td class="r">${ivUsd(cnNum(x.price)??0)}</td><td class="r">${ivUsd(ivAmt(x))}</td></tr>`).join('')}
+    <table class="it"><thead><tr><th>${sum?'Work done':'Description'}</th>${sum?'':'<th class="r">Qty</th><th class="r">Price</th><th class="r">Amount</th>'}</tr></thead><tbody>
+      ${ivItems().filter(x=>!sum||x.desc.trim()).map(x=>`<tr><td>${e(x.desc.trim()).replace(/\n/g,'<br>')}</td>${sum?'':`<td class="r">${cnNum(x.qty)??1}</td><td class="r">${ivUsd(cnNum(x.price)??0)}</td><td class="r">${ivUsd(ivAmt(x))}</td>`}</tr>`).join('')}
     </tbody></table>
     <table class="tt keep">${tot('Subtotal',m.sub)}${m.tax?tot(`Sales tax (${m.taxPct}%)`,m.tax):''}${tot('Total',m.total)}${m.paid?tot('Already paid',-m.paid):''}${tot('Balance due',m.due,'due')}</table>
     ${c.notes.trim()?`<div class="sec keep"><h3>Notes</h3><div class="terms" style="min-height:0">${e(c.notes.trim()).replace(/\n/g,'<br>')}</div></div>`:''}
@@ -5608,7 +5452,7 @@ async function rhDownloads(){
 
 // ─── PDF DOWNLOAD ───
 // One popup for every estimate version. Each version is built by its own generator
-// (printProposal / printInsuranceBid / printEstimate / xact2Html), drawn in a hidden
+// (printProposal / printInsuranceBid / xact2Html), drawn in a hidden
 // frame and saved as a real .pdf file.
 let rhDocKind = null; // last version opened, so the popup starts on it
 const RH_DOC_KINDS = {
@@ -5620,7 +5464,6 @@ const RH_DOC_KINDS = {
   contract_cash:{label:'Cash Contract',             desc:'Work order with scope, deposit and balance due', file:'Cash-Contract'},
   contract_ins: {label:'Insurance Contract',        desc:'Work order with adjuster scope, payments and supplements', file:'Insurance-Contract'},
   invoice:   {label:'Invoice',                      desc:'Bill for work done, from the Invoice section', file:'Invoice'},
-  internal:  {label:'Internal Estimate',            desc:'Unit prices and totals for your records', file:'Internal-Estimate'},
 };
 
 function rhLoadScript(src){
@@ -5750,7 +5593,6 @@ async function rhDocHtml(kind){
     try{ return await printProposal({returnHtml:true}); } finally { splitMode=keep; }
   }
   if(kind==='insurance'){ ibPrefill(); return printInsuranceBid({returnHtml:true}); }
-  if(kind==='internal') return printEstimate({returnHtml:true});
   if(kind==='xactimate') return xact2Html();
   if(kind==='invoice') return ivHtml();
   if(kind==='contract_cash'||kind==='contract_ins') return cnHtml(kind==='contract_ins'?'insurance':'cash');
@@ -5822,7 +5664,6 @@ async function rhPreview(kind,fname){
   if(!html){ showToast('Nothing to preview yet'); closeProposalPreview(); return; }
   window._proposalHtml=html; window._proposalFname=fname||rhPdfName(kind); window._previewKind=kind; rhDocKind=kind;
   // The page's own "Save as PDF" bar is hidden here; the preview's buttons do that job
-  // (scripts stay out of the preview: the internal estimate would open the print window on its own)
   const shown=html.replace(/<script[\s\S]*?<\/script>/gi,'').replace(/<\/head>/i,'<style>.save-bar{display:none!important}body{padding-top:0!important}</style></head>');
   fr.onload=()=>rhPreviewSize(fr);
   fr.srcdoc=shown;
@@ -5833,7 +5674,7 @@ function rhPreviewPrint(){
   const w=window.open('','_blank','width=1000,height=800,scrollbars=yes');
   if(!w){ showToast('Pop-up blocked — please allow pop-ups for this page'); return; }
   w.document.write(window._proposalHtml); w.document.close();
-  if(window._previewKind!=='internal') setTimeout(()=>{ try{ w.focus(); w.print(); }catch(e){} },600); // internal prints itself
+  setTimeout(()=>{ try{ w.focus(); w.print(); }catch(e){} },600);
 }
 async function dlDownload(){
   const kind=dlKind();
@@ -5869,7 +5710,7 @@ async function dlPrint(){
   rhDocKind=kind;
   w.document.write(html); w.document.close();
   closeDownloadPdf();
-  if(kind!=='internal') setTimeout(()=>{ try{ w.focus(); w.print(); }catch(e){} },600); // internal prints itself
+  setTimeout(()=>{ try{ w.focus(); w.print(); }catch(e){} },600);
 }
 
 // ─── CRM LINK ───
@@ -5937,190 +5778,6 @@ function showToast(msg){
   const t=document.getElementById('toast');
   t.textContent=msg;t.classList.add('show');
   setTimeout(()=>t.classList.remove('show'),2200);
-}
-
-// ─── PRINT ───
-async function printEstimate(opts={}){
-  const name=document.getElementById('f-name').value||'—';
-  const addr=document.getElementById('f-addr').value||'';
-  const city=document.getElementById('f-city').value||'';
-  const zip=document.getElementById('f-zip').value||'';
-  const phone=document.getElementById('f-phone').value||'';
-  const email=document.getElementById('f-email').value||'';
-  const estnum=document.getElementById('f-estnum').value||'';
-  const date=document.getElementById('f-date').value||'';
-  const claim=document.getElementById('f-claim').value||'';
-  const adj=document.getElementById('f-adj').value||'';
-  const markup=(parseFloat(document.getElementById('markup-pct')?.value)||0)/100;
-  const taxPct=(parseFloat(document.getElementById('tax-pct')?.value)||0)/100;
-
-  const tradeName = TRADE_TEMPLATES[currentTrade]?.label||'';
-
-  const tierBlock=({items:tierItems,label:tierLabel})=>{
-  let mat=0,lab=0;
-  tierItems.forEach(li=>{
-    if(li.type==='section') return;
-    const t=li.qty*li.price;lab+=t*(li.laborPct||.5);mat+=t*(1-(li.laborPct||.5));
-  });
-  const sub=mat+lab,oop=sub*markup,tax=mat*taxPct,grand=sub+oop+tax;
-
-  // Build rows with section headers + subtotals
-  const hasSection=tierItems.some(li=>li.type==='section');
-  const printRows=[];
-  let secSub=0, secName=null;
-  tierItems.forEach(li=>{
-    if(li.type==='section'){
-      if(hasSection&&secSub>0){
-        printRows.push(`<tr style="background:#FCFAF7">
-          <td colspan="3" style="text-align:right;font-size:9pt;font-weight:600;color:#6B625C;border-top:1px solid #D9CBB8">${secName?escHtml(secName)+' Subtotal':'Subtotal'}</td>
-          <td style="border-top:1px solid #D9CBB8"></td>
-          <td style="text-align:right;font-weight:700;color:#2A2321;border-top:1px solid #D9CBB8">$${fmtMoney(secSub)}</td>
-        </tr>`);
-      }
-      secSub=0; secName=li.name;
-      printRows.push(`<tr style="background:#F5EEE6">
-        <td colspan="5" style="font-weight:700;font-size:8.5pt;color:#8B1A1A;letter-spacing:.08em;text-transform:uppercase;padding:7px 10px;border-left:4px solid #8B1A1A">${escHtml(li.name)}</td>
-      </tr>`);
-    } else {
-      secSub+=li.qty*li.price;
-      printRows.push(`<tr>
-        <td>${escHtml(li.desc)}${li.note?`<br><em style="font-size:8.5pt;color:#777">${escHtml(li.note)}</em>`:''}</td>
-        <td style="text-align:center">${fmtNum(li.qty)}</td>
-        <td style="text-align:center">${li.unit}</td>
-        <td style="text-align:right">$${fmtMoney(li.price)}</td>
-        <td style="text-align:right">$${fmtMoney(li.qty*li.price)}</td>
-      </tr>`);
-    }
-  });
-  if(hasSection&&secSub>0){
-    printRows.push(`<tr style="background:#FCFAF7">
-      <td colspan="3" style="text-align:right;font-size:9pt;font-weight:600;color:#6B625C;border-top:1px solid #D9CBB8">${secName?escHtml(secName)+' Subtotal':'Subtotal'}</td>
-      <td style="border-top:1px solid #D9CBB8"></td>
-      <td style="text-align:right;font-weight:700;color:#2A2321;border-top:1px solid #D9CBB8">$${fmtMoney(secSub)}</td>
-    </tr>`);
-  }
-  const rows=printRows.join('');
-  return `${tierLabel?rhTierHeading(tierLabel):''}<table>
-      <thead><tr>
-        <th style="width:45%">Description</th>
-        <th style="width:10%;text-align:center">Qty</th>
-        <th style="width:8%;text-align:center">Unit</th>
-        <th style="width:14%;text-align:right">Unit Price</th>
-        <th style="width:14%;text-align:right">Total</th>
-      </tr></thead>
-      <tbody>${rows}</tbody>
-    </table>
-    <div class="summary-box">
-      <div class="sum-row"><span>O&amp;P (${Math.round(markup*100)}%)</span><span>$${fmtMoney(oop)}</span></div>
-      ${taxPct>0?`<div class="sum-row"><span>Tax (${(taxPct*100).toFixed(1)}%)</span><span>$${fmtMoney(tax)}</span></div>`:''}
-      <div class="sum-row total"><span>TOTAL</span><span>$${fmtMoney(grand)}</span></div>
-    </div>`;
-  };
-  const tierBlocks=rhTierSections().map(tierBlock).join('\n    ');
-
-  const dateStr=date?new Date(date+'T12:00:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}):'';
-
-  const html=`<!DOCTYPE html><html><head><meta charset="utf-8">
-  <title>Estimate ${estnum} — Red Hammer Construction</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
-  <style>
-    *{box-sizing:border-box;margin:0;padding:0}
-    body{font-family:'Inter',sans-serif;font-size:11pt;color:#2A2321;background:#fff;padding:0}
-    .page{max-width:8.5in;margin:0 auto;padding:.6in .65in}
-    .hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;border-bottom:3px solid #8B1A1A;box-shadow:0 2px 0 #B8893B;padding-bottom:14px}
-    .co-logo{height:52px;filter:none}
-    .co-name{font-family:'Playfair Display',serif;font-size:18pt;font-weight:700;color:#8B1A1A;line-height:1.2}
-    .co-info{font-size:8.5pt;color:#555;margin-top:3px}
-    .est-meta{text-align:right;font-size:9pt}
-    .est-title{font-family:'Playfair Display',serif;font-size:16pt;font-weight:700;color:#2A2321;letter-spacing:.04em}
-    .est-num{font-size:9pt;color:#666;margin-top:2px}
-    .est-date{font-size:9pt;color:#666}
-    .bill-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
-    .bill-box h3{font-size:7.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#9A7230;margin-bottom:5px;border-bottom:1px solid #E6DCCF;padding-bottom:4px}
-    .bill-box p{font-size:9.5pt;line-height:1.6;color:#333}
-    .trade-badge{display:inline-block;background:#8B1A1A;color:#fff;border-bottom:2px solid #B8893B;font-size:8pt;font-weight:700;padding:3px 10px;border-radius:3px;margin-bottom:14px;letter-spacing:.04em;text-transform:uppercase}
-    table{width:100%;border-collapse:collapse;margin-bottom:16px}
-    thead th{background:#2A2321;color:#F6EFE6;padding:7px 10px;text-align:left;font-size:8pt;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border-bottom:2px solid #B8893B}
-    tbody tr:nth-child(even){background:#FCFAF7}
-    tbody td{padding:6px 10px;font-size:9.5pt;border-bottom:1px solid #F1EAE1}
-    .summary-box{margin-left:auto;width:260px}
-    .sum-row{display:flex;justify-content:space-between;padding:4px 0;font-size:10pt}
-    .sum-row.total{border-top:2px solid #8B1A1A;margin-top:4px;padding-top:8px;font-weight:700;font-size:11.5pt;color:#8B1A1A}
-    .footer{margin-top:32px;border-top:1px solid #ddd;padding-top:12px;font-size:8pt;color:#777;text-align:center}
-    .sig-block{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-top:40px}
-    .sig-line{border-top:1px solid #333;padding-top:4px;font-size:8.5pt;color:#555}
-    @media print{body{padding:0}.save-bar{display:none!important}}
-    .save-bar{position:fixed;top:0;left:0;right:0;background:#8B1A1A;color:#fff;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;font-family:'Inter',sans-serif;font-size:13px;z-index:999;box-shadow:0 2px 8px rgba(0,0,0,.3)}
-    .save-bar-btn{background:#fff;color:#8B1A1A;border:none;border-radius:6px;padding:8px 18px;font-size:13px;font-weight:700;cursor:pointer;letter-spacing:.02em}
-    .save-bar-btn:hover{background:#f0e8e8}
-    body{padding-top:50px}
-  </style></head><body>
-  <div class="save-bar">
-    <span>&#128438;&nbsp; To save as PDF: click the button &rarr; then choose <strong>Save as PDF</strong> as the destination</span>
-    <button class="save-bar-btn" onclick="window.print()">&#128438; Save as PDF</button>
-  </div>
-  <div class="page">
-    <div class="hdr">
-      <div>
-        <img class="co-logo" src="${LOGO_SRC}" alt="Red Hammer">
-        <div class="co-name">Red Hammer Construction Group</div>
-        <div class="co-info">325-428-7085 &nbsp;|&nbsp; gabriel@redhammergroup.com &nbsp;|&nbsp; redhammergroup.com</div>
-      </div>
-      <div class="est-meta">
-        <div class="est-title">ESTIMATE</div>
-        ${estnum?`<div class="est-num">No. ${estnum}</div>`:''}
-        ${dateStr?`<div class="est-date">${dateStr}</div>`:''}
-      </div>
-    </div>
-    <div class="bill-grid">
-      <div class="bill-box">
-        <h3>Bill To</h3>
-        <p><strong>${name}</strong><br>
-        ${phone?phone+'<br>':''}${email?email+'<br>':''}
-        </p>
-      </div>
-      <div class="bill-box">
-        <h3>Job Site</h3>
-        <p>${addr?addr+'<br>':''}${city||zip?(city+(zip?' '+zip:''))+'<br>':''}</p>
-        ${claim?`<p style="margin-top:4px"><strong>Claim #:</strong> ${claim}</p>`:''}
-        ${adj?`<p><strong>Adjuster:</strong> ${adj}</p>`:''}
-      </div>
-    </div>
-    <div class="trade-badge">${tradeName}</div>
-    ${tierBlocks}
-    <div class="sig-block">
-      <div><div class="sig-line">Authorized Signature &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Date</div></div>
-      <div><div class="sig-line">Customer Acceptance &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Date</div></div>
-    </div>
-    <div class="footer">This estimate is valid for 30 days. Red Hammer Construction Group &nbsp;|&nbsp; 325-428-7085 &nbsp;|&nbsp; gabriel@redhammergroup.com &nbsp;|&nbsp; redhammergroup.com</div>
-  </div>
-  <script>
-    window.onload=function(){
-      var pg=document.querySelector('.page');
-      var hIn=Math.ceil((pg.offsetHeight+160)/96);
-      var s=document.createElement('style');
-      s.textContent='@page{size:8.5in '+hIn+'in;margin:.5in}body{width:8.5in}';
-      document.head.appendChild(s);
-      setTimeout(function(){window.print();},400);
-      window.onafterprint=function(){window.close();};
-    };
-  <\/script>
-  </body></html>`;
-
-  if(opts.returnHtml) return html;
-  rhDocKind='internal';
-
-  // Download via artifact downloads capability
-  try {
-    const dl = await rhDownloads();
-    if(!dl){ showToast('Download not available — try opening in a browser tab'); return; }
-    const fname = 'RHC-' + (estnum||'estimate').replace(/[^a-zA-Z0-9-]/g,'_') + '.html';
-    await dl.save({filename: fname, data: html});
-    showToast('Saved! Open the file — print dialog will launch automatically');
-  } catch(e){
-    if(e?.code === 'declined') showToast('Download cancelled');
-    else showToast('Download failed: '+(e?.message||e));
-  }
 }
 
 // ─── CUSTOMER PROPOSAL ───
@@ -9228,298 +8885,18 @@ function switchSection(id){
 // ═══════════════════════════════════════════════════════════════════════
 // COUNTERTOP ESTIMATOR
 // ═══════════════════════════════════════════════════════════════════════
-let CT = {
-  t1:{ totalSqft:0, totalSqftWaste:0, laborCost:0, sinkCost:0, sinkCharge:0, cutoutCost:0 },
-  t2:{ stoneCost:0, stoneNames:[] },
-  t4:{ extrasCost:0, extrasPrice:0, total:0 },
-  initialized: false
-};
-
-const CT_EDGES = ['Eased','Beveled','Bullnose','Ogee','Cove','Waterfall','Miter'];
-const CT_THICKNESS = ['2cm','3cm'];
-const CT_MATERIALS = ['Granite','Quartz','Marble','Quartzite','Porcelain','Soapstone'];
-const CT_SINK_TYPES = ['Kitchen 40/60','Kitchen 60/40','Kitchen Single Bowl','Kitchen Double Bowl',
-  'Bath Small','Bath Medium','Bath Large','Cutout Only'];
-
-function ctInit(){
-  if(CT.initialized) return;
-  CT.initialized = true;
-  // add initial section
-  ctAddSection();
-  ctAddSlab();
-  document.getElementById('ct-date').value = new Date().toISOString().slice(0,10);
-  ctRecalc();
-}
-
-function ctSwitchTab(t){
-  document.querySelectorAll('.ct-tab-btn').forEach(b=>b.classList.remove('ct-active'));
-  document.querySelectorAll('.ct-panel').forEach(p=>p.classList.remove('ct-active'));
-  document.getElementById('cttab-'+t+'-btn').classList.add('ct-active');
-  document.getElementById('cttab-'+t).classList.add('ct-active');
-  ctRecalc();
-}
-
-function ctFmt(n){ return '$'+(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); }
-
-function ctIsCutout(t){ return t==='Cutout Only'; }
-
-function ctAddSection(data){
-  const tbody = document.getElementById('ct-section-body');
-  const id = 'ctrow'+Date.now()+Math.random().toString(36).slice(2,6);
-  const tr = document.createElement('tr');
-  tr.dataset.rowId = id;
-  tr.innerHTML = `
-    <td><input type="text" class="ct-sec-name" value="${data?.name||''}" placeholder="Kitchen" style="width:110px" oninput="ctRecalc()"></td>
-    <td><select class="ct-material" oninput="ctRecalc()">${CT_MATERIALS.map(m=>`<option${data?.material===m?' selected':''}>${m}</option>`).join('')}</select></td>
-    <td><select class="ct-thickness" oninput="ctRecalc()">${CT_THICKNESS.map(t=>`<option${data?.thickness===t?' selected':''}>${t}</option>`).join('')}</select></td>
-    <td><select class="ct-edge" oninput="ctRecalc()">${CT_EDGES.map(e=>`<option${data?.edge===e?' selected':''}>${e}</option>`).join('')}</select></td>
-    <td><input type="number" class="ct-length" value="${data?.length||48}" min="0" step="1" oninput="ctRecalc()"></td>
-    <td><input type="number" class="ct-depth" value="${data?.depth||25}" min="0" step="1" oninput="ctRecalc()"></td>
-    <td><input type="number" class="ct-bs-height" value="${data?.bsh||4}" min="0" step="1" oninput="ctRecalc()"></td>
-    <td><input type="number" class="ct-bs-len" value="${data?.bsl||0}" min="0" step="1" oninput="ctRecalc()"></td>
-    <td><select class="ct-tier" oninput="ctRecalc()"><option value="basic"${data?.tier==='basic'?' selected':''}>Basic</option><option value="premium"${data?.tier==='premium'?' selected':''}>Premium</option><option value="custom"${data?.tier==='custom'?' selected':''}>Custom</option></select></td>
-    <td>
-      <div class="ct-sink-list" id="ctsl-${id}"></div>
-      <button class="ct-add-sink-link" onclick="ctAddSink('${id}')">+ Sink</button>
-    </td>
-    <td><span class="ct-sqft-disp ct-row-total">0.00</span></td>
-    <td><span class="ct-row-total-disp ct-row-total">$0.00</span></td>
-    <td><button class="ct-rm-btn" onclick="this.closest('tr').remove();ctRecalc()">×</button></td>
-  `;
-  tbody.appendChild(tr);
-  // pre-add a sink if data says so
-  if(data?.sinks){ data.sinks.forEach(s=>ctAddSink(id,s)); }
-  else { ctAddSink(id); }
-  ctRecalc();
-}
-
-function ctAddSink(rowId, data){
-  const list = document.getElementById('ctsl-'+rowId);
-  if(!list) return;
-  const entry = document.createElement('div');
-  entry.className = 'ct-sink-entry';
-  entry.innerHTML = `
-    <select class="ct-sink-type" oninput="ctRecalc()">${CT_SINK_TYPES.map(s=>`<option${data?.type===s?' selected':''}>${s}</option>`).join('')}</select>
-    <input type="number" class="ct-sink-qty" value="${data?.qty||1}" min="0" max="10" step="1" oninput="ctRecalc()">
-    <button class="ct-sink-rm" onclick="this.closest('.ct-sink-entry').remove();ctRecalc()">×</button>
-  `;
-  list.appendChild(entry);
-}
-
-function ctAddSlab(data){
-  const tbody = document.getElementById('ct-slab-body');
-  const tr = document.createElement('tr');
-  tr.innerHTML = `
-    <td><input type="text" class="ct-slab-name" value="${data?.name||''}" placeholder="e.g. Luna Pearl Granite" style="width:170px" oninput="ctRecalc()"></td>
-    <td><select class="ct-slab-type" oninput="ctRecalc()"><option${data?.type==='Jumbo'?' selected':''}>Jumbo</option><option${data?.type==='Standard'?' selected':''}>Standard</option></select></td>
-    <td><input type="number" class="ct-slab-qty" value="${data?.qty||1}" min="0" step="1" oninput="ctRecalc()"></td>
-    <td><input type="number" class="ct-slab-price" value="${data?.price||0}" min="0" step="10" oninput="ctRecalc()"></td>
-    <td><span class="ct-slab-total ct-row-total">$0.00</span></td>
-    <td><button class="ct-rm-btn" onclick="this.closest('tr').remove();ctRecalc()">×</button></td>
-  `;
-  tbody.appendChild(tr);
-}
-
-function ctAddAddon(kind){
-  const existing = document.querySelector(`#ct-extras-lines [data-kind="${kind}"]`);
-  if(existing && kind!=='custom'){ showToast('That add-on is already added'); return; }
-  const div = document.createElement('div');
-  div.dataset.kind = kind;
-  div.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:.85rem;gap:6px';
-  let desc='', price=0;
-  if(kind==='tearout'){
-    const sq = CT.t1.totalSqft||0;
-    const c=parseFloat(document.getElementById('ct-tearout-cost').value)||3;
-    const p=parseFloat(document.getElementById('ct-tearout-price').value)||5;
-    desc=`Remove & dispose existing countertops (${sq.toFixed(1)} sqft)`;
-    price = sq*p;
-    div.dataset.cost = sq*c;
-  } else if(kind==='plumbing'){
-    const p=parseFloat(document.getElementById('ct-plumb-price').value)||125;
-    const c=parseFloat(document.getElementById('ct-plumb-cost').value)||75;
-    desc='Plumbing disconnect & reconnect'; price=p; div.dataset.cost=c;
-  } else if(kind==='trip'){
-    const p=parseFloat(document.getElementById('ct-trip-price').value)||95;
-    const c=parseFloat(document.getElementById('ct-trip-cost').value)||0;
-    desc='Trip charge'; price=p; div.dataset.cost=c;
-  } else { desc='Custom line item'; price=0; div.dataset.cost=0; }
-  div.innerHTML = `
-    <input type="text" value="${desc}" style="flex:1;min-width:100px;padding:3px 6px;border:1px solid var(--border);border-radius:4px;background:var(--surface-2);color:var(--text-1);font-size:.83rem;font-family:inherit" oninput="ctRecalc()">
-    <span style="display:flex;align-items:center;gap:4px">
-      <span style="font-size:.75rem;color:var(--text-3)">$</span>
-      <input type="number" value="${price.toFixed(2)}" style="width:75px;padding:3px 6px;border:1px solid var(--border);border-radius:4px;background:var(--surface-2);color:var(--text-1);font-size:.83rem;text-align:right" oninput="ctRecalc()">
-      <button onclick="this.closest('[data-kind]').remove();ctRecalc()" style="background:none;border:none;color:var(--text-3);cursor:pointer;font-size:14px;padding:0 3px">×</button>
-    </span>
-  `;
-  document.getElementById('ct-extras-lines').appendChild(div);
-  ctRecalc();
-}
-
-function ctRecalc(){
-  // Tab 1
-  let totalSqft=0,laborCost=0,sinkCost=0,sinkCharge=0,cutoutCost=0;
-  const lb = parseFloat(document.getElementById('ct-labor-basic')?.value)||15;
-  const lp = parseFloat(document.getElementById('ct-labor-prem')?.value)||16.5;
-  const lc = parseFloat(document.getElementById('ct-labor-cust')?.value)||18;
-  const waste = parseFloat(document.getElementById('ct-waste')?.value)||10;
-  const ksinkCost = parseFloat(document.getElementById('ct-ksink-cost')?.value)||85;
-  const ksinkPrice = parseFloat(document.getElementById('ct-ksink-price')?.value)||85;
-  const bsinkCost = parseFloat(document.getElementById('ct-bsink-cost')?.value)||25;
-  const bsinkPrice = parseFloat(document.getElementById('ct-bsink-price')?.value)||25;
-  const cutPrice = parseFloat(document.getElementById('ct-cutout-price')?.value)||0;
-
-  document.querySelectorAll('#ct-section-body tr').forEach(row=>{
-    const l=parseFloat(row.querySelector('.ct-length')?.value)||0;
-    const d=parseFloat(row.querySelector('.ct-depth')?.value)||0;
-    const bsh=parseFloat(row.querySelector('.ct-bs-height')?.value)||0;
-    const bsl=parseFloat(row.querySelector('.ct-bs-len')?.value)||0;
-    const tier=row.querySelector('.ct-tier')?.value||'basic';
-    const rate = tier==='custom'?lc:(tier==='premium'?lp:lb);
-    const counterSqft=(l*d)/144;
-    const bsSqft=(bsh*bsl)/144;
-    const sqft=counterSqft+bsSqft;
-    const labor=sqft*rate;
-    let sc=0,sch=0,cc=0;
-    row.querySelectorAll('.ct-sink-entry').forEach(e=>{
-      const t=e.querySelector('.ct-sink-type')?.value||'Kitchen 40/60';
-      const q=parseFloat(e.querySelector('.ct-sink-qty')?.value)||0;
-      if(ctIsCutout(t)){ cc+=q*cutPrice; }
-      else if(t.startsWith('Bath')){ sc+=q*bsinkCost; sch+=q*bsinkPrice; }
-      else { sc+=q*ksinkCost; sch+=q*ksinkPrice; }
-    });
-    totalSqft+=sqft; laborCost+=labor; sinkCost+=sc; sinkCharge+=sch; cutoutCost+=cc;
-    if(row.querySelector('.ct-sqft-disp')) row.querySelector('.ct-sqft-disp').textContent=sqft.toFixed(2);
-    if(row.querySelector('.ct-row-total-disp')) row.querySelector('.ct-row-total-disp').textContent=ctFmt(labor+sc);
-  });
-  const totalSqftWaste=totalSqft*(1+waste/100);
-  CT.t1={totalSqft,totalSqftWaste,laborCost,sinkCost,sinkCharge,cutoutCost};
-
-  const t1Total=laborCost+sinkCost;
-  const el=n=>document.getElementById(n);
-  if(el('ct-total-sqft')) el('ct-total-sqft').textContent=totalSqft.toFixed(2)+' sq ft';
-  if(el('ct-sqft-waste')) el('ct-sqft-waste').textContent=totalSqftWaste.toFixed(2)+' sq ft';
-  if(el('ct-labor-cost')) el('ct-labor-cost').textContent=ctFmt(laborCost);
-  if(el('ct-sink-cost-disp')) el('ct-sink-cost-disp').textContent=ctFmt(sinkCost);
-  if(el('ct-t1-total')) el('ct-t1-total').textContent=ctFmt(t1Total);
-  if(el('ct-slab-sqft-ref')) el('ct-slab-sqft-ref').textContent=totalSqftWaste.toFixed(2)+' sq ft';
-
-  // Tab 2
-  let stoneCost=0;
-  const stoneNames=[];
-  document.querySelectorAll('#ct-slab-body tr').forEach(row=>{
-    const q=parseFloat(row.querySelector('.ct-slab-qty')?.value)||0;
-    const p=parseFloat(row.querySelector('.ct-slab-price')?.value)||0;
-    const lt=q*p; stoneCost+=lt;
-    row.querySelector('.ct-slab-total').textContent=ctFmt(lt);
-    const n=row.querySelector('.ct-slab-name')?.value.trim();
-    if(n&&!stoneNames.includes(n)) stoneNames.push(n);
-  });
-  CT.t2={stoneCost,stoneNames};
-  if(el('ct-stone-cost')) el('ct-stone-cost').textContent=ctFmt(stoneCost);
-
-  // Add-on extras
-  let extrasCost=0,extrasPrice=0;
-  document.querySelectorAll('#ct-extras-lines [data-kind]').forEach(row=>{
-    const priceEl=row.querySelectorAll('input[type=number]')[0];
-    const p=parseFloat(priceEl?.value)||0;
-    const c=parseFloat(row.dataset.cost)||0;
-    extrasPrice+=p; extrasCost+=c;
-  });
-  CT.t4={extrasCost,extrasPrice};
-
-  // Tab 3
-  const markup=parseFloat(el('ct-markup-pct')?.value)||0;
-  const totalCost=laborCost+stoneCost+sinkCost+extrasCost;
-  const basePrice=totalCost*(1+markup/100)+sinkCharge-sinkCost+cutoutCost+extrasPrice-extrasCost;
-  const minJob=parseFloat(el('ct-min-job')?.value)||750;
-  const sellPrice=Math.max(basePrice,minJob);
-  const profit=sellPrice-totalCost;
-  const margin=sellPrice>0?((profit/sellPrice)*100):0;
-  CT.t4.total=sellPrice;
-  if(el('ct-p3-labor')) el('ct-p3-labor').textContent=ctFmt(laborCost);
-  if(el('ct-p3-stone')) el('ct-p3-stone').textContent=ctFmt(stoneCost);
-  if(el('ct-p3-sinks')) el('ct-p3-sinks').textContent=ctFmt(sinkCost);
-  if(el('ct-p3-addons')) el('ct-p3-addons').textContent=ctFmt(extrasCost);
-  if(el('ct-p3-total-cost')) el('ct-p3-total-cost').textContent=ctFmt(totalCost);
-  if(el('ct-p3-sell')) el('ct-p3-sell').textContent=ctFmt(sellPrice);
-  if(el('ct-p3-profit')) el('ct-p3-profit').textContent=ctFmt(profit)+' — '+margin.toFixed(1)+'%';
-  if(el('ct-p3-min')) el('ct-p3-min').textContent=(sellPrice>basePrice?'Yes — applied $'+minJob.toFixed(0)+' minimum':'No');
-
-  // Tab 4 — price lines
-  const pLines=el('ct-price-lines');
-  if(pLines){
-    const rows=[];
-    document.querySelectorAll('#ct-section-body tr').forEach(row=>{
-      const name=row.querySelector('.ct-sec-name')?.value||'Countertop';
-      const l=parseFloat(row.querySelector('.ct-length')?.value)||0;
-      const d=parseFloat(row.querySelector('.ct-depth')?.value)||0;
-      const bsh=parseFloat(row.querySelector('.ct-bs-height')?.value)||0;
-      const bsl=parseFloat(row.querySelector('.ct-bs-len')?.value)||0;
-      const mat=row.querySelector('.ct-material')?.value||'Granite';
-      const thick=row.querySelector('.ct-thickness')?.value||'3cm';
-      const edge=row.querySelector('.ct-edge')?.value||'Eased';
-      const tier=row.querySelector('.ct-tier')?.value||'basic';
-      const rate=tier==='custom'?lc:(tier==='premium'?lp:lb);
-      const sqft=((l*d)+(bsh*bsl))/144;
-      const labor=sqft*rate;
-      const secSinkCharge=function(){let s=0;row.querySelectorAll('.ct-sink-entry').forEach(e=>{const t=e.querySelector('.ct-sink-type')?.value||'';const q=parseFloat(e.querySelector('.ct-sink-qty')?.value)||0;if(!ctIsCutout(t)){s+=q*(t.startsWith('Bath')?bsinkPrice:ksinkPrice);}});return s;}();
-      const secCut=function(){let s=0;row.querySelectorAll('.ct-sink-entry').forEach(e=>{if(ctIsCutout(e.querySelector('.ct-sink-type')?.value||''))s+=(parseFloat(e.querySelector('.ct-sink-qty')?.value)||0)*cutPrice;});return s;}();
-      const total=labor+secSinkCharge+secCut;
-      rows.push(`<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:.85rem"><span><strong>${name}</strong><br><span style="font-size:.75rem;color:var(--text-3)">${sqft.toFixed(1)} sqft — ${thick} ${mat}, ${edge} edge</span></span><span style="font-weight:700;color:var(--text-1)">${ctFmt(total)}</span></div>`);
-    });
-    pLines.innerHTML=rows.join('');
-  }
-  // final total
-  let extraTotal=0;
-  document.querySelectorAll('#ct-extras-lines [data-kind] input[type=number]').forEach(i=>extraTotal+=parseFloat(i.value)||0);
-  if(el('ct-final-total')) el('ct-final-total').textContent=ctFmt(Math.max(totalSqft>0?t1Total+stoneCost+extraTotal:0,minJob*(totalSqft>0?1:0)));
-
-  // Auto-build scope
-  const scopeLines=[];
-  document.querySelectorAll('#ct-section-body tr').forEach(row=>{
-    const name=(row.querySelector('.ct-sec-name')?.value||'COUNTERTOP').toUpperCase();
-    const mat=(row.querySelector('.ct-material')?.value||'GRANITE').toUpperCase();
-    const thick=row.querySelector('.ct-thickness')?.value||'3cm';
-    const edge=row.querySelector('.ct-edge')?.value||'Eased';
-    const stone=stoneNames[0]||'STONE TBD';
-    scopeLines.push(`${name}: ${stone} — ${thick} ${mat}, ${edge} Edge. FABRICATE AND INSTALL ${thick} ${mat} COUNTERTOPS WITH ${edge.toUpperCase()} EDGE PROFILE.`);
-  });
-  const scopeEl=el('ct-scope');
-  if(scopeEl&&!scopeEl.dataset.userEdited) scopeEl.value=scopeLines.join('\n\n');
-}
-
-function ctSetMarkup(pct){ document.getElementById('ct-markup-pct').value=pct; ctRecalc(); }
-
-function ctClear(){
-  if(!confirm('Clear all countertop data?')) return;
-  document.getElementById('ct-section-body').innerHTML='';
-  document.getElementById('ct-slab-body').innerHTML='';
-  document.getElementById('ct-extras-lines').innerHTML='';
-  CT.initialized=false;
-  ctInit();
-}
-
-function ctSendToProposal(){
-  const total=CT.t4.total;
-  if(!total){ showToast('No countertop total to send'); return; }
-  const stone=document.getElementById('ct-stone-name')?.value||CT.t2.stoneNames[0]||'Countertops';
-  const scope=document.getElementById('ct-scope')?.value||'Fabricate and install stone countertops.';
-  lineItems.push({id:'ct_'+(Date.now()),label:stone+' Countertops',desc:scope.substring(0,120),qty:1,unit:'LS',price:total,trade:'countertops',custom:true});
-  renderTable();recalcSummary();
-  switchSection('estimator');
-  showToast('Countertop estimate added to line items');
-}
-
-function ctPrintEstimate(){
-  const name=document.getElementById('ct-cust-name')?.value||'Customer';
-  const addr=document.getElementById('ct-job-addr')?.value||'';
-  const stone=document.getElementById('ct-stone-name')?.value||CT.t2.stoneNames[0]||'Stone';
-  const date=document.getElementById('ct-date')?.value||new Date().toISOString().slice(0,10);
-  const total=CT.t4.total;
-  const scope=document.getElementById('ct-scope')?.value||'';
-  const w=window.open('','_blank');
-  w.document.write(`<!DOCTYPE html><html><head><title>Countertop Estimate — Red Hammer</title><style>body{font-family:sans-serif;padding:40px;max-width:760px;margin:0 auto}h1{color:#a3231e}table{width:100%;border-collapse:collapse}td,th{padding:8px 12px;border:1px solid #ddd;font-size:13px}th{background:#f5f5f5;font-weight:700}@media print{button{display:none}}</style></head><body><h2 style="margin-bottom:2px">Red Hammer Construction Group</h2><div style="color:#666;font-size:12px;margin-bottom:20px">325-428-7085 · redhammergroup.com</div><h3>Countertop Estimate</h3><table style="margin-bottom:14px"><tr><th>Customer</th><td>${name}</td><th>Address</th><td>${addr}</td></tr><tr><th>Stone</th><td>${stone}</td><th>Date</th><td>${date}</td></tr></table><div style="background:#f9f9f9;border:1px solid #ddd;padding:14px;border-radius:4px;font-size:13px;white-space:pre-wrap;margin-bottom:16px">${scope}</div><div style="font-size:1.1rem;font-weight:700;text-align:right;padding:12px 0;border-top:2px solid #333">Total: ${ctFmt(total)}</div><div style="margin-top:40px;display:grid;grid-template-columns:1fr 1fr;gap:40px"><div style="border-top:1px solid #333;padding-top:6px;font-size:12px;color:#666">Customer Signature / Date</div><div style="border-top:1px solid #333;padding-top:6px;font-size:12px;color:#666">Red Hammer Representative</div></div><button onclick="window.print()" style="margin-top:20px;padding:10px 20px;background:#a3231e;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:14px">Print</button></body></html>`);
-  w.document.close();
+// Loads countertops.html the first time the section opens. Switching sections keeps the job on screen.
+let ctLoading=false;
+async function ctInit(){
+  const fr=document.getElementById('ct-frame');
+  if(!fr||fr.dataset.ready||ctLoading) return;
+  ctLoading=true;
+  try{
+    const res=await fetch('countertops.html');
+    if(!res.ok) throw new Error('missing');
+    fr.srcdoc=await res.text(); fr.dataset.ready='1';
+  }catch(e){ showToast('Could not load Countertops. Check your signal and try again.'); }
+  finally{ ctLoading=false; }
 }
 
 // ═══════════════════════════════════════════════════════════════════════

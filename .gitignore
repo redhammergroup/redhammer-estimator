@@ -2,6 +2,7 @@
 # anything else in this folder stay on this computer.
 *
 !index.html
+!countertops.html
 !.nojekyll
 !.gitignore
 !manifest.webmanifest
