@@ -858,12 +858,15 @@ tbody td{padding:7px 10px}
 .ai-sugg-hd{font-size:.68rem;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-2)}
 .ai-sugg-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .ai-sugg.err{border-left-color:#b42318}
-#cn-body{display:flex;flex-direction:column;gap:16px;margin-top:16px}
-.cn-types{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.cn-type{display:flex;flex-direction:column;gap:3px;text-align:left;background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--radius-sm);padding:12px 14px;cursor:pointer;font-family:inherit;color:var(--text-1)}
-.cn-type b{font-size:.9rem}
-.cn-type span{font-size:.76rem;color:var(--text-2)}
-.cn-type.on{border-color:var(--brand);background:var(--brand-lt);box-shadow:inset 0 0 0 1px var(--brand)}
+#cn-body,#iv-body{display:flex;flex-direction:column;gap:16px;margin-top:16px}
+.cn-kind{max-width:480px;font-weight:600}
+.iv-row{display:grid;grid-template-columns:minmax(0,1fr) 70px 110px 100px 32px;gap:8px;align-items:start;margin-bottom:8px}
+.iv-hd{font-size:.74rem;color:var(--text-2);margin-bottom:4px}
+.iv-desc{resize:vertical;min-height:33px}
+.iv-amt{text-align:right;padding-top:7px;font-size:.84rem;font-weight:600;color:var(--text-1);font-variant-numeric:tabular-nums}
+.iv-hd span:nth-child(4){text-align:right}
+.iv-del{height:32px;border:0;background:none;color:var(--text-2);font-size:1.2rem;cursor:pointer}
+.iv-del:hover{color:var(--brand)}
 .cn-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 14px}
 .cn-f{display:flex;flex-direction:column;gap:4px;font-size:.76rem;color:var(--text-2);min-width:0}
 .cn-f .pr-input,.cn-f .pr-sel{width:100%}
@@ -879,7 +882,7 @@ tbody td{padding:7px 10px}
 .cn-sum{display:flex;gap:8px 22px;flex-wrap:wrap;margin-top:12px;font-size:.82rem;color:var(--text-2)}
 .cn-sum b{color:var(--text-1);font-variant-numeric:tabular-nums}
 .cn-sum .cn-tot b{color:var(--brand-ink)}
-@media (max-width:560px){.cn-types{grid-template-columns:1fr}}
+@media (max-width:560px){.iv-hd{display:none}.iv-row{grid-template-columns:60px minmax(0,1fr) 90px 32px;padding-bottom:8px;border-bottom:1px solid var(--border)}.iv-desc{grid-column:1/-1}}
 .pr-up-link{background:none;border:0;padding:0;font:inherit;font-weight:500;color:var(--text-2);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .pr-up-link:hover{color:var(--brand)}
 .pr-up-mark{position:absolute;left:2px;bottom:2px;background:rgba(0,0,0,.55);color:#fff;font-size:.58rem;border-radius:2px;padding:0 3px;line-height:1.5}
@@ -972,6 +975,7 @@ tbody td{padding:7px 10px}
         <button class="ovf-item" role="menuitem" onclick="openMaterials()">Materials order sheet</button>
         <button class="ovf-item" role="menuitem" onclick="switchSection('inspection')">Inspection &amp; proposal</button>
         <button class="ovf-item" role="menuitem" onclick="switchSection('contract')">Create contract</button>
+        <button class="ovf-item" role="menuitem" onclick="switchSection('invoice')">Create invoice</button>
         <button class="ovf-item" role="menuitem" onclick="printProposal()">Customer proposal</button>
         <button class="ovf-item" role="menuitem" onclick="openInsuranceBid()">Insurance bid</button>
         <button class="ovf-item" role="menuitem" onclick="printEstimate()">Internal estimate</button>
@@ -1010,6 +1014,7 @@ tbody td{padding:7px 10px}
       <option value="estimator">Estimator</option>
       <option value="inspection">Inspection &amp; Proposal</option>
       <option value="contract">Create Contract</option>
+      <option value="invoice">Invoice</option>
       <option value="countertops">Countertops</option>
       <option value="xactimate">Insurance / Xactimate</option>
     </select>
@@ -1313,6 +1318,17 @@ tbody td{padding:7px 10px}
     <div id="cn-body"></div>
 </div>
 </div><!-- /section-contract -->
+
+<!-- INVOICE: bill a small job without a contract (filled by ivRender) -->
+<div id="section-invoice" class="app-section">
+<div class="main">
+    <div class="ip-head">
+      <div><h2 id="iv-title">Invoice</h2><span class="pr-sub" id="iv-sub">Bill a small job without a contract.</span></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="tpl-btn" onclick="ivNew()">New invoice</button><button class="hdr-primary" onclick="ivPreview()">Preview invoice</button></div>
+    </div>
+    <div id="iv-body"></div>
+</div>
+</div><!-- /section-invoice -->
 
 <!-- COUNTERTOP SECTION -->
 <div id="section-countertops" class="app-section">
@@ -4022,10 +4038,10 @@ function cnRender(){
   const list=(k,label,ai,refill)=>`<div><div class="cn-lbl">${label}${refill?`<button type="button" class="link-btn" onclick="cnRefill('${k}')">Fill from estimate</button>`:''}</div>
       <textarea class="ip-ta" rows="5" data-ai="${ai}" placeholder="• One item per line" onkeydown="poBulletKey(event)" oninput="cnSet('${k}',this.value)">${escHtml(c[k])}</textarea></div>`;
   b.innerHTML=`
-    <div class="cn-types" role="radiogroup" aria-label="Contract type">
-      <button type="button" role="radio" aria-checked="${!ins}" class="cn-type${ins?'':' on'}" onclick="cnSetType('cash')"><b>Cash contract</b><span>Scope of work, deposit and balance due</span></button>
-      <button type="button" role="radio" aria-checked="${ins}" class="cn-type${ins?' on':''}" onclick="cnSetType('insurance')"><b>Insurance contract</b><span>Adjuster scope, insurance payments and supplements</span></button>
-    </div>
+    <label class="cn-f cn-kind">Contract type<select class="pr-sel" onchange="cnSetType(this.value)">
+      <option value="cash"${ins?'':' selected'}>Cash contract: scope of work, deposit and balance due</option>
+      <option value="insurance"${ins?' selected':''}>Insurance contract: adjuster scope, payments and supplements</option>
+    </select></label>
 
     <div class="card-main">
       <div class="ip-step"><span class="ip-n">01</span><span class="main-section-title">Contract details</span></div>
@@ -4078,6 +4094,52 @@ function cnRender(){
   cnSum();
 }
 
+// Page styles shared by the contract and invoice PDFs
+function cnCss(){ return `
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Inter',sans-serif;font-size:10pt;color:#2A2321;background:#fff}
+    .page{max-width:8.5in;margin:0 auto;padding:.6in .65in}
+    .hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;padding-bottom:14px;margin-bottom:18px;border-bottom:3px solid #8B1A1A}
+    .hdr img{height:54px;display:block}
+    .hdr>div:first-child{flex:1;min-width:0}
+    .co-name{font-family:'Playfair Display',serif;font-size:19pt;font-weight:700;color:#8B1A1A;margin-top:4px;line-height:1.1;white-space:nowrap}
+    .co{font-size:8.5pt;color:#6B625C;margin-top:4px}
+    .meta{flex:none;text-align:right;font-size:9pt;color:#6B625C}
+    .title{font-family:'Playfair Display',serif;font-size:24pt;font-weight:700;color:#8B1A1A;line-height:1;letter-spacing:.01em}
+    .subtitle{font-size:8pt;font-weight:700;color:#2A2321;margin:6px 0 8px;line-height:1.45;white-space:nowrap}
+    .meta strong{color:#6B625C}
+    table{width:100%;border-collapse:collapse}
+    .tos{display:grid;grid-template-columns:1fr 1fr;gap:14px 30px;margin-bottom:20px}
+    .to h4{font-size:7.5pt;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#8B1A1A;padding-bottom:4px;border-bottom:1px solid #E6DCCF;margin-bottom:6px}
+    .to p{font-size:9.5pt;line-height:1.6;color:#2A2321}
+    .to .k{color:#6B625C;font-size:8.5pt}
+    .to .line{border-bottom:1px solid #D9CBB8;height:20px}
+    h3{font-size:10pt;font-weight:700;color:#2A2321;margin:0 0 8px}
+    .two{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+    .ln{display:flex;align-items:flex-end;gap:9px;min-height:22px;margin-bottom:5px}
+    .bx{flex:none;width:13px;height:13px;border:1.5px solid #6B625C;border-radius:2px;font-style:normal;font-size:9pt;line-height:11px;text-align:center;color:#8B1A1A;font-weight:700;margin-bottom:3px}
+    .ln span{flex:1;border-bottom:1px solid #D9CBB8;padding:0 2px 2px;font-size:9.5pt;min-height:18px}
+    .sec{margin-top:18px}
+    .terms{border:1px solid #D9CBB8;border-left:3px solid #B8893B;background:#FBF8F4;border-radius:4px;padding:10px 12px;font-size:9pt;line-height:1.6;min-height:46px}
+    .terms.empty{min-height:80px}
+    .fine{margin-top:12px;font-size:8pt;line-height:1.55;color:#4A423D}
+    .fine p{margin-bottom:4px}
+    table.pay{margin-top:18px;border:1px solid #D9CBB8;table-layout:fixed}
+    table.pay td{border:1px solid #E6DCCF;padding:9px 12px;vertical-align:top}
+    table.pay td.blank{background:#fff}
+    .pt{font-size:10pt;font-weight:700;color:#2A2321}
+    .pd{font-size:6.8pt;font-weight:700;color:#8B1A1A;letter-spacing:.03em;margin-top:1px}
+    .pa{display:flex;align-items:flex-end;gap:6px;margin-top:6px;font-size:10pt}
+    .amt{flex:1;border-bottom:1px solid #2A2321;min-height:17px;padding:0 4px 1px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+    td.band{background:#F5ECE8;color:#8B1A1A;font-weight:700;font-size:8.5pt;text-align:center;line-height:1.55;padding:10px 14px}
+    .sig{display:grid;grid-template-columns:1.6fr 1fr 1.6fr 1fr;gap:18px;margin-top:34px}
+    .sig div{border-top:1px solid #2A2321;padding-top:5px;font-size:7.5pt;letter-spacing:.06em;color:#6B625C;text-align:center}
+    .sig .who{display:block;font-size:8pt;color:#2A2321;letter-spacing:0;margin-top:2px}
+    .footer{margin-top:28px;border-top:2px solid #8B1A1A;padding-top:8px;font-size:7.5pt;color:#8A8079;text-align:center}
+    .keep{break-inside:avoid}
+    @page{size:letter;margin:.6in .65in}
+    @media print{.save-bar{display:none!important}body{padding-top:0}.page{padding:0;max-width:100%}*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}}
+  `; }
 // The contract PDF
 function cnHtml(type){
   cnAutofill();
@@ -4131,51 +4193,7 @@ function cnHtml(type){
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="color-scheme" content="light">
   <title>${ins?'Insurance Work Order Agreement':'Cash Work Order Agreement'} ${e(v('f-estnum'))} — Red Hammer Construction Group</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
-  <style>
-    *{box-sizing:border-box;margin:0;padding:0}
-    body{font-family:'Inter',sans-serif;font-size:10pt;color:#2A2321;background:#fff}
-    .page{max-width:8.5in;margin:0 auto;padding:.6in .65in}
-    .hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;padding-bottom:14px;margin-bottom:18px;border-bottom:3px solid #8B1A1A}
-    .hdr img{height:54px;display:block}
-    .hdr>div:first-child{flex:1;min-width:0}
-    .co-name{font-family:'Playfair Display',serif;font-size:19pt;font-weight:700;color:#8B1A1A;margin-top:4px;line-height:1.1;white-space:nowrap}
-    .co{font-size:8.5pt;color:#6B625C;margin-top:4px}
-    .meta{flex:none;text-align:right;font-size:9pt;color:#6B625C}
-    .title{font-family:'Playfair Display',serif;font-size:24pt;font-weight:700;color:#8B1A1A;line-height:1;letter-spacing:.01em}
-    .subtitle{font-size:8pt;font-weight:700;color:#2A2321;margin:6px 0 8px;line-height:1.45;white-space:nowrap}
-    .meta strong{color:#6B625C}
-    table{width:100%;border-collapse:collapse}
-    .tos{display:grid;grid-template-columns:1fr 1fr;gap:14px 30px;margin-bottom:20px}
-    .to h4{font-size:7.5pt;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#8B1A1A;padding-bottom:4px;border-bottom:1px solid #E6DCCF;margin-bottom:6px}
-    .to p{font-size:9.5pt;line-height:1.6;color:#2A2321}
-    .to .k{color:#6B625C;font-size:8.5pt}
-    .to .line{border-bottom:1px solid #D9CBB8;height:20px}
-    h3{font-size:10pt;font-weight:700;color:#2A2321;margin:0 0 8px}
-    .two{display:grid;grid-template-columns:1fr 1fr;gap:26px}
-    .ln{display:flex;align-items:flex-end;gap:9px;min-height:22px;margin-bottom:5px}
-    .bx{flex:none;width:13px;height:13px;border:1.5px solid #6B625C;border-radius:2px;font-style:normal;font-size:9pt;line-height:11px;text-align:center;color:#8B1A1A;font-weight:700;margin-bottom:3px}
-    .ln span{flex:1;border-bottom:1px solid #D9CBB8;padding:0 2px 2px;font-size:9.5pt;min-height:18px}
-    .sec{margin-top:18px}
-    .terms{border:1px solid #D9CBB8;border-left:3px solid #B8893B;background:#FBF8F4;border-radius:4px;padding:10px 12px;font-size:9pt;line-height:1.6;min-height:46px}
-    .terms.empty{min-height:80px}
-    .fine{margin-top:12px;font-size:8pt;line-height:1.55;color:#4A423D}
-    .fine p{margin-bottom:4px}
-    table.pay{margin-top:18px;border:1px solid #D9CBB8;table-layout:fixed}
-    table.pay td{border:1px solid #E6DCCF;padding:9px 12px;vertical-align:top}
-    table.pay td.blank{background:#fff}
-    .pt{font-size:10pt;font-weight:700;color:#2A2321}
-    .pd{font-size:6.8pt;font-weight:700;color:#8B1A1A;letter-spacing:.03em;margin-top:1px}
-    .pa{display:flex;align-items:flex-end;gap:6px;margin-top:6px;font-size:10pt}
-    .amt{flex:1;border-bottom:1px solid #2A2321;min-height:17px;padding:0 4px 1px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
-    td.band{background:#F5ECE8;color:#8B1A1A;font-weight:700;font-size:8.5pt;text-align:center;line-height:1.55;padding:10px 14px}
-    .sig{display:grid;grid-template-columns:1.6fr 1fr 1.6fr 1fr;gap:18px;margin-top:34px}
-    .sig div{border-top:1px solid #2A2321;padding-top:5px;font-size:7.5pt;letter-spacing:.06em;color:#6B625C;text-align:center}
-    .sig .who{display:block;font-size:8pt;color:#2A2321;letter-spacing:0;margin-top:2px}
-    .footer{margin-top:28px;border-top:2px solid #8B1A1A;padding-top:8px;font-size:7.5pt;color:#8A8079;text-align:center}
-    .keep{break-inside:avoid}
-    @page{size:letter;margin:.6in .65in}
-    @media print{.save-bar{display:none!important}body{padding-top:0}.page{padding:0;max-width:100%}*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}}
-  </style></head><body>
+  <style>${cnCss()}</style></head><body>
   <div class="page">
     <div class="hdr">
       <div>
@@ -4200,6 +4218,177 @@ function cnHtml(type){
         <div>CONTRACTOR SIGNATURE<span class="who">${e(c.rep||'Red Hammer Construction Group')}</span></div><div>DATE</div>
       </div>
     </div>
+    <div class="footer">Red Hammer Construction Group LLC &nbsp;&bull;&nbsp; ${ADDR} &nbsp;&bull;&nbsp; 325-428-7085 &nbsp;&bull;&nbsp; redhammergroup.com</div>
+  </div>
+  </body></html>`;
+}
+
+// ─── INVOICE: bill a small job without a contract ───
+// Has its own line items, so it never changes the estimate. Customer details are shared with the Estimator
+// section, and the invoice is saved with the job.
+const IV_TERMS={receipt:'Due on receipt',d7:'Due in 7 days',d15:'Due in 15 days',d30:'Due in 30 days'};
+const ivLine=()=>({desc:'',qty:'1',price:''});
+function ivBlank(){ return {num:'',date:'',terms:'receipt',tax:'',paid:'',notes:'',items:[ivLine()]}; }
+function ivNormalize(o){
+  const b=ivBlank(); if(!o||typeof o!=='object') return b;
+  ['num','date','tax','paid','notes'].forEach(k=>{ if(o[k]!=null) b[k]=String(o[k]); });
+  if(IV_TERMS[o.terms]) b.terms=o.terms;
+  if(Array.isArray(o.items)&&o.items.length) b.items=o.items.map(x=>({desc:String(x?.desc??''),qty:String(x?.qty??''),price:String(x?.price??'')}));
+  return b;
+}
+let rhInvoice=ivBlank();
+function ivReset(data){
+  rhInvoice=ivNormalize(data&&data.invoice);
+  if(document.getElementById('section-invoice')?.classList.contains('sec-active')) ivRender();
+}
+// Invoice number follows the estimate number (RH-205 → INV-205) unless one is typed
+function ivAutoNum(){ const n=(document.getElementById('f-estnum')?.value||'').trim().replace(/^RH-?/i,''); return n?'INV-'+n:''; }
+function ivNum(){ return rhInvoice.num.trim()||ivAutoNum(); }
+function ivEnsureDate(){ if(!rhInvoice.date){ const d=new Date(); rhInvoice.date=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'); } }
+function ivDue(){
+  const days={d7:7,d15:15,d30:30}[rhInvoice.terms]; if(!days||!rhInvoice.date) return IV_TERMS.receipt;
+  const d=new Date(rhInvoice.date+'T12:00:00'); d.setDate(d.getDate()+days);
+  return d.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
+}
+const ivR=n=>Math.round((n+Number.EPSILON)*100)/100;
+function ivAmt(x){ return ivR((cnNum(x.qty)??1)*(cnNum(x.price)??0)); }
+function ivItems(){ return rhInvoice.items.filter(x=>x.desc.trim()||cnNum(x.price)!=null); }
+function ivMoney(){
+  const sub=ivR(ivItems().reduce((t,x)=>t+ivAmt(x),0)), taxPct=cnNum(rhInvoice.tax)||0, tax=ivR(sub*taxPct/100);
+  const total=ivR(sub+tax), paid=cnNum(rhInvoice.paid)||0;
+  return {sub,taxPct,tax,total,paid,due:ivR(total-paid)};
+}
+const ivUsd=n=>(n<0?'-$':'$')+fmtMoney(Math.abs(n));
+function ivReady(){ return ivItems().some(x=>cnNum(x.price)!=null); }
+function ivPreview(){
+  if(!ivReady()){ showToast('Add a line with a price first'); return; }
+  return rhPreview('invoice',rhPdfName('invoice'));
+}
+function ivNew(){
+  if(!confirm('Start a new invoice?\n\nThis clears the job on screen and gives you a new number. Anything you have not saved will be lost.')) return;
+  clearEstimate();
+}
+function ivSet(k,v){ rhInvoice[k]=v; ivSum(); }
+function ivSetItem(i,k,v){ if(rhInvoice.items[i]) rhInvoice.items[i][k]=v; ivSum(); }
+function ivAdd(){ rhInvoice.items.push(ivLine()); ivRender(); const els=document.querySelectorAll('.iv-desc'); els[els.length-1]?.focus(); }
+function ivDel(i){ rhInvoice.items.splice(i,1); if(!rhInvoice.items.length) rhInvoice.items.push(ivLine()); ivRender(); }
+function ivCust(id,val){ cnCust(id,val); ivHeader(); }
+function ivHeader(){
+  const v=id=>(document.getElementById(id)?.value||'').trim();
+  const t=document.getElementById('iv-title'), sub=document.getElementById('iv-sub'), num=document.getElementById('iv-num');
+  if(t) t.textContent=v('f-name')?`Invoice · ${v('f-name')}`:'Invoice';
+  if(sub) sub.textContent=[ivNum(),[v('f-addr'),v('f-city')].filter(Boolean).join(', ')].filter(Boolean).join(' · ')||'Bill a small job without a contract.';
+  if(num) num.placeholder=ivAutoNum()||'INV-001';
+}
+function ivSum(){
+  const el=document.getElementById('iv-sum'); if(!el) return;
+  ivHeader();
+  rhInvoice.items.forEach((x,i)=>{ const a=document.getElementById('iv-amt-'+i); if(a) a.textContent=ivUsd(ivAmt(x)); });
+  const m=ivMoney(), due=document.getElementById('iv-due');
+  if(due) due.textContent=ivDue();
+  el.innerHTML=`<span>Subtotal <b>${ivUsd(m.sub)}</b></span>${m.tax?`<span>Tax <b>${ivUsd(m.tax)}</b></span>`:''}<span>Total <b>${ivUsd(m.total)}</b></span>${m.paid?`<span>Already paid <b>${ivUsd(m.paid)}</b></span>`:''}<span class="cn-tot">Balance due <b>${ivUsd(m.due)}</b></span>`;
+}
+function ivRender(){
+  const b=document.getElementById('iv-body'); if(!b) return;
+  ivEnsureDate();
+  const c=rhInvoice, v=id=>escHtml(document.getElementById(id)?.value||'');
+  const cust=(id,label,ph,type='text')=>`<label class="cn-f">${label}<input class="pr-input" type="${type}" value="${v(id)}" placeholder="${ph}" oninput="ivCust('${id}',this.value)"></label>`;
+  b.innerHTML=`
+    <div class="card-main">
+      <div class="ip-step"><span class="ip-n">01</span><span class="main-section-title">Customer &amp; invoice details</span></div>
+      <div class="cn-grid">
+        ${cust('f-name','Customer','Customer name')}
+        ${cust('f-phone','Cellphone','325-…','tel')}
+        ${cust('f-email','Email','name@email.com','email')}
+        ${cust('f-addr','Address','123 Main St')}
+        ${cust('f-city','City, State','City, TX')}
+        ${cust('f-zip','Zip','7XXXX')}
+        <label class="cn-f">Invoice #<input class="pr-input" id="iv-num" type="text" value="${escHtml(c.num)}" oninput="ivSet('num',this.value)"></label>
+        <label class="cn-f">Invoice date<input class="pr-input" type="date" value="${escHtml(c.date)}" oninput="ivSet('date',this.value)"></label>
+        <label class="cn-f">Payment due<select class="pr-sel" onchange="ivSet('terms',this.value)">${Object.entries(IV_TERMS).map(([k,l])=>`<option value="${k}"${k===c.terms?' selected':''}>${l}</option>`).join('')}</select><span class="pr-sub" id="iv-due"></span></label>
+      </div>
+    </div>
+
+    <div class="card-main">
+      <div class="ip-step"><span class="ip-n">02</span><span class="main-section-title">Work done</span></div>
+      <div class="iv-items">
+        <div class="iv-row iv-hd" aria-hidden="true"><span>Description</span><span>Qty</span><span>Price each</span><span>Amount</span><span></span></div>
+        ${c.items.map((x,i)=>`<div class="iv-row">
+          <textarea class="pr-ta iv-desc" rows="1" aria-label="Description, line ${i+1}" placeholder="e.g. Replace pipe boot" oninput="ivSetItem(${i},'desc',this.value)">${escHtml(x.desc)}</textarea>
+          <input class="pr-input" type="text" inputmode="decimal" aria-label="Quantity, line ${i+1}" value="${escHtml(x.qty)}" placeholder="1" oninput="ivSetItem(${i},'qty',this.value)">
+          <input class="pr-input" type="text" inputmode="decimal" aria-label="Price each, line ${i+1}" value="${escHtml(x.price)}" placeholder="0.00" oninput="ivSetItem(${i},'price',this.value)">
+          <span class="iv-amt" id="iv-amt-${i}"></span>
+          <button type="button" class="iv-del" onclick="ivDel(${i})" title="Remove line" aria-label="Remove line ${i+1}">&times;</button>
+        </div>`).join('')}
+      </div>
+      <button type="button" class="tpl-btn" style="margin-top:10px" onclick="ivAdd()">+ Add line</button>
+    </div>
+
+    <div class="card-main">
+      <div class="ip-step"><span class="ip-n">03</span><span class="main-section-title">Total</span></div>
+      <div class="cn-grid" style="max-width:480px">
+        <label class="cn-f">Sales tax % <span class="pr-sub">blank = no tax</span><input class="pr-input" type="text" inputmode="decimal" value="${escHtml(c.tax)}" placeholder="0" oninput="ivSet('tax',this.value)"></label>
+        <label class="cn-f">Already paid <span class="pr-sub">deposit or payment</span><input class="pr-input" type="text" inputmode="decimal" value="${escHtml(c.paid)}" placeholder="0.00" oninput="ivSet('paid',this.value)"></label>
+      </div>
+      <div class="cn-sum" id="iv-sum"></div>
+    </div>
+
+    <div class="card-main">
+      <div class="ip-step"><span class="ip-n">04</span><span class="main-section-title">Notes</span><span class="pr-sub">Printed at the bottom, such as how to pay. Leave blank for none.</span></div>
+      <textarea class="ip-ta" rows="3" aria-label="Invoice notes" placeholder="e.g. Checks payable to Red Hammer Construction Group. Thank you!" oninput="ivSet('notes',this.value)">${escHtml(c.notes)}</textarea>
+    </div>
+    <div class="dl-bar" style="margin-top:0">
+      <div class="dl-bar-txt"><b>Invoice ready?</b><span>Preview it, then download the PDF. Use Save at the top to keep it with the job.</span></div>
+      <button type="button" class="dl-go" onclick="ivPreview()">Preview invoice</button>
+    </div>`;
+  ivSum();
+}
+
+// The invoice PDF
+function ivHtml(){
+  if(!ivReady()) return '';
+  ivEnsureDate();
+  const c=rhInvoice, m=ivMoney(), e=escHtml, v=id=>(document.getElementById(id)?.value||'').trim();
+  const ADDR='910 Washington Blvd, Abilene, TX 79601';
+  const date=new Date(c.date+'T12:00:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
+  const blk=(label,vals)=>`<div class="to"><h4>${label}</h4>${vals.filter(Boolean).map((x,i)=>`<p>${i?e(x):`<b>${e(x)}</b>`}</p>`).join('')||'<p class="line"></p>'}</div>`;
+  const tot=(l,x,cls='')=>`<tr class="${cls}"><td>${l}</td><td>${ivUsd(x)}</td></tr>`;
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="color-scheme" content="light">
+  <title>Invoice ${e(ivNum())} — Red Hammer Construction Group</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
+  <style>${cnCss()}
+    table.it th{background:#8B1A1A;color:#fff;font-size:8pt;text-align:left;padding:7px 10px}
+    table.it td{border-bottom:1px solid #E6DCCF;padding:8px 10px;font-size:9.5pt;line-height:1.5;vertical-align:top}
+    table.it .r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+    table.tt{width:280px;margin:14px 0 0 auto}
+    table.tt td{padding:5px 10px;font-size:9.5pt}
+    table.tt td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+    table.tt tr.due td{background:#F5ECE8;color:#8B1A1A;font-weight:700;font-size:12pt;padding:9px 10px}
+  </style></head><body>
+  <div class="page">
+    <div class="hdr">
+      <div>
+        <img src="${LOGO_SRC}" alt="">
+        <div class="co-name">Red Hammer Construction Group</div>
+        <div class="co">325-428-7085 &nbsp;&bull;&nbsp; gabriel@redhammergroup.com &nbsp;&bull;&nbsp; redhammergroup.com</div>
+        <div class="co">${ADDR} &nbsp;&bull;&nbsp; Licensed &amp; Insured</div>
+      </div>
+      <div class="meta">
+        <div class="title" style="margin-bottom:8px">INVOICE</div>
+        ${ivNum()?`<div>No.&nbsp;<strong>${e(ivNum())}</strong></div>`:''}
+        <div>${e(date)}</div>
+        <div><strong>${c.terms==='receipt'?IV_TERMS.receipt:'Due '+e(ivDue())}</strong></div>
+      </div>
+    </div>
+    <div class="tos">
+      ${blk('Bill To',[v('f-name'),v('f-phone'),v('f-email')])}
+      ${blk('Job Location',[v('f-addr'),[v('f-city'),v('f-zip')].filter(Boolean).join(' ')])}
+    </div>
+    <table class="it"><thead><tr><th>Description</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Amount</th></tr></thead><tbody>
+      ${ivItems().map(x=>`<tr><td>${e(x.desc.trim()).replace(/\n/g,'<br>')}</td><td class="r">${cnNum(x.qty)??1}</td><td class="r">${ivUsd(cnNum(x.price)??0)}</td><td class="r">${ivUsd(ivAmt(x))}</td></tr>`).join('')}
+    </tbody></table>
+    <table class="tt keep">${tot('Subtotal',m.sub)}${m.tax?tot(`Sales tax (${m.taxPct}%)`,m.tax):''}${tot('Total',m.total)}${m.paid?tot('Already paid',-m.paid):''}${tot('Balance due',m.due,'due')}</table>
+    ${c.notes.trim()?`<div class="sec keep"><h3>Notes</h3><div class="terms" style="min-height:0">${e(c.notes.trim()).replace(/\n/g,'<br>')}</div></div>`:''}
     <div class="footer">Red Hammer Construction Group LLC &nbsp;&bull;&nbsp; ${ADDR} &nbsp;&bull;&nbsp; 325-428-7085 &nbsp;&bull;&nbsp; redhammergroup.com</div>
   </div>
   </body></html>`;
@@ -5179,6 +5368,7 @@ function collectEstimateData(){
     report: JSON.parse(JSON.stringify(rhReport)),
     options: JSON.parse(JSON.stringify(rhOpts)),
     contract: JSON.parse(JSON.stringify(rhContract)),
+    invoice: JSON.parse(JSON.stringify(rhInvoice)),
     pay: {...rhPay}
   };
 }
@@ -5231,6 +5421,7 @@ function restoreEstimateData(data){
   // Photo report and Good / Better / Best options (older jobs have none)
   prResetAll(data);
   cnReset(data);
+  ivReset(data);
   renderTable(); recalcSummary();
 }
 
@@ -5348,6 +5539,7 @@ function clearEstimate(){
   ['f-name','f-addr','f-city','f-zip','f-phone','f-email','f-claim','f-adj','f-notes','f-inspection','f-resolution'].forEach(id=>{
     const el=document.getElementById(id);if(el)el.value='';
   });
+  ivReset(null);
   currentPitch='standard';currentStory='1';
   document.querySelectorAll('#pitch-pills .pill').forEach(p=>p.classList.toggle('active',p.dataset.pitch==='standard'));
   document.querySelectorAll('#story-pills .pill').forEach(p=>p.classList.toggle('active',p.dataset.story==='1'));
@@ -5372,7 +5564,7 @@ function clearEstimate(){
     const pad = String(next).padStart(3,'0');
     document.getElementById('f-estnum').value='RH-'+pad;
     document.getElementById('est-badge').textContent='Est #RH-'+pad;
-    updateJobBar();
+    updateJobBar(); ivHeader();
   })();
   document.getElementById('f-date').value=new Date().toISOString().slice(0,10);
   // Reset materials list so the modal doesn't show stale data
@@ -5427,6 +5619,7 @@ const RH_DOC_KINDS = {
   xactimate: {label:'Insurance Sheet',              desc:'From the Insurance / Xactimate tab', file:'Insurance-Sheet'},
   contract_cash:{label:'Cash Contract',             desc:'Work order with scope, deposit and balance due', file:'Cash-Contract'},
   contract_ins: {label:'Insurance Contract',        desc:'Work order with adjuster scope, payments and supplements', file:'Insurance-Contract'},
+  invoice:   {label:'Invoice',                      desc:'Bill for work done, from the Invoice section', file:'Invoice'},
   internal:  {label:'Internal Estimate',            desc:'Unit prices and totals for your records', file:'Internal-Estimate'},
 };
 
@@ -5545,9 +5738,9 @@ function rhSaveBlob(blob, filename){
 }
 
 function rhPdfName(kind){
-  const est=(document.getElementById('f-estnum')?.value||'').trim();
+  const est=kind==='invoice'?ivNum():(document.getElementById('f-estnum')?.value||'').trim();
   const name=(document.getElementById('f-name')?.value||'').trim();
-  return ['RHC',RH_DOC_KINDS[kind].file,est,name].filter(Boolean).join('-').replace(/[^a-zA-Z0-9-]+/g,'_').slice(0,90)+'.pdf';
+  return ['RHC',RH_DOC_KINDS[kind].file,kind==='invoice'?est.replace(/^INV-?/i,''):est,name].filter(Boolean).join('-').replace(/[^a-zA-Z0-9-]+/g,'_').slice(0,90)+'.pdf';
 }
 
 async function rhDocHtml(kind){
@@ -5559,6 +5752,7 @@ async function rhDocHtml(kind){
   if(kind==='insurance'){ ibPrefill(); return printInsuranceBid({returnHtml:true}); }
   if(kind==='internal') return printEstimate({returnHtml:true});
   if(kind==='xactimate') return xact2Html();
+  if(kind==='invoice') return ivHtml();
   if(kind==='contract_cash'||kind==='contract_ins') return cnHtml(kind==='contract_ins'?'insurance':'cash');
   return '';
 }
@@ -5600,13 +5794,14 @@ function dlEditClaim(){
 
 // The inspection report can go out with findings or typed option prices and no line items.
 function rhDocReady(kind){
+  if(kind==='invoice') return ivReady();
   if(kind==='xactimate'||kind==='contract_cash'||kind==='contract_ins') return true;
   if(kind==='inspection') return prHasContent()||rhAnyTierItems()||(rhOpts.on&&RH_OPT_KEYS.some(poFilled));
   return rhAnyTierItems();
 }
 async function dlPreview(){
   const kind=dlKind();
-  if(!rhDocReady(kind)){ showToast(kind==='inspection'?'Add findings, photos or options first':'Add line items first'); return; }
+  if(!rhDocReady(kind)){ showToast(kind==='invoice'?'Add a priced line in the Invoice section first':kind==='inspection'?'Add findings, photos or options first':'Add line items first'); return; }
   let fname=document.getElementById('dl-fname').value.trim()||rhPdfName(kind);
   if(!/\.pdf$/i.test(fname)) fname+='.pdf';
   closeDownloadPdf();
@@ -5642,7 +5837,7 @@ function rhPreviewPrint(){
 }
 async function dlDownload(){
   const kind=dlKind();
-  if(!rhDocReady(kind)){ showToast(kind==='inspection'?'Add findings, photos or options first':'Add line items before downloading'); return; }
+  if(!rhDocReady(kind)){ showToast(kind==='invoice'?'Add a priced line in the Invoice section first':kind==='inspection'?'Add findings, photos or options first':'Add line items before downloading'); return; }
   let fname=document.getElementById('dl-fname').value.trim()||rhPdfName(kind);
   if(!/\.pdf$/i.test(fname)) fname+='.pdf';
   const btn=document.getElementById('dl-go'), lbl=btn.textContent;
@@ -5667,7 +5862,7 @@ function rhFinishPdf(blob, fname){
 
 async function dlPrint(){
   const kind=dlKind();
-  if(!rhDocReady(kind)){ showToast(kind==='inspection'?'Add findings, photos or options first':'Add line items first'); return; }
+  if(!rhDocReady(kind)){ showToast(kind==='invoice'?'Add a priced line in the Invoice section first':kind==='inspection'?'Add findings, photos or options first':'Add line items first'); return; }
   const w=window.open('','_blank','width=1000,height=800,scrollbars=yes'); // open now so pop-up blockers allow it
   if(!w){ showToast('Pop-up blocked — please allow pop-ups for this page'); return; }
   const html=await rhDocHtml(kind);
@@ -9024,6 +9219,7 @@ function switchSection(id){
   if(id!=='estimator'&&poEstFor){ poEstFor=''; poEstBanner(); }
   if(id==='inspection') ipRefresh();
   if(id==='contract') cnRender();
+  if(id==='invoice') ivRender();
   if(id==='countertops' && typeof ctInit==='function') ctInit();
   if(id==='xactimate' && typeof xactInit==='function') xactInit();
   if(id==='ai-scan' && typeof aiInit==='function') aiInit();
