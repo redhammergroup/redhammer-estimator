@@ -3960,7 +3960,7 @@ function cnCss(){ return `
     .bx{flex:none;width:13px;height:13px;border:1.5px solid #6B625C;border-radius:2px;font-style:normal;font-size:9pt;line-height:11px;text-align:center;color:#8B1A1A;font-weight:700;margin-bottom:3px}
     .ln span{flex:1;border-bottom:1px solid #D9CBB8;padding:0 2px 2px;font-size:9.5pt;min-height:18px}
     .sec{margin-top:18px}
-    .terms{border:1px solid #D9CBB8;border-left:3px solid #B8893B;background:#FBF8F4;border-radius:4px;padding:10px 12px;font-size:9pt;line-height:1.6;min-height:46px}
+    .terms{border:1px solid #C8D5E8;border-left:4px solid #1B3F73;background:#EEF3F9;color:#1F2A3A;border-radius:4px;padding:10px 12px;font-size:9pt;line-height:1.6;min-height:46px}
     .terms.empty{min-height:80px}
     .fine{margin-top:12px;font-size:8pt;line-height:1.55;color:#4A423D}
     .fine p{margin-bottom:4px}
@@ -3971,6 +3971,9 @@ function cnCss(){ return `
     .pd{font-size:6.8pt;font-weight:700;color:#8B1A1A;letter-spacing:.03em;margin-top:1px}
     .pa{display:flex;align-items:flex-end;gap:6px;margin-top:6px;font-size:10pt}
     .amt{flex:1;border-bottom:1px solid #2A2321;min-height:17px;padding:0 4px 1px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+    table.pay td.tot{background:#1B3F73}
+    .tot .pt,.tot .pd,.tot .pa{color:#fff}
+    .tot .amt{border-bottom-color:#fff;color:#fff}
     td.band{background:#2A2321;color:#F6EFE6;border-top:2px solid #B8893B;font-weight:700;font-size:8.5pt;text-align:center;line-height:1.55;padding:10px 14px}
     .sig{display:grid;grid-template-columns:1.6fr 1fr 1.6fr 1fr;gap:18px;margin-top:34px}
     .sig div{border-top:1px solid #2A2321;padding-top:5px;font-size:7.5pt;letter-spacing:.06em;color:#6B625C;text-align:center}
@@ -3989,7 +3992,7 @@ function cnHtml(type){
   const cell=(label,val,span=1)=>`<td colspan="${span}"><span class="k">${label}:</span> <span class="val">${e(val||'')}</span></td>`;
   const lines=(arr,min)=>{ const L=[...arr]; while(L.length<min) L.push(''); return L.map(l=>`<div class="ln"><i class="bx">${l?'&#10003;':''}</i><span>${e(l)}</span></div>`).join(''); };
   const amt=x=>`<span class="amt">${x!=null?fmtMoney(x):''}</span>`;
-  const box=(t,due,x)=>`<td><div class="pt">${t}</div><div class="pd">${due}</div><div class="pa">$ ${amt(x)}</div></td>`;
+  const box=(t,due,x,cls='')=>`<td class="${cls}"><div class="pt">${t}</div><div class="pd">${due}</div><div class="pa">$ ${amt(x)}</div></td>`;
   const terms=c.terms.trim()?`<div class="terms">${e(c.terms.trim()).replace(/\n/g,'<br>')}</div>`:'<div class="terms empty"></div>';
   const ADDR='910 Washington Blvd, Abilene, TX 79601';
   const dep=m.deposit, depOn=!!rhPayParse();
@@ -4016,11 +4019,11 @@ function cnHtml(type){
         ${depOn?`<tr>${box('Materials Deposit','DUE UPON SIGNING · APPLIED TO THE FIRST PAYMENT',dep)}<td class="blank"></td></tr>`:''}
         <tr>${box('First Payment from Insurance (ACV)','DUE UPON ROOF COMPLETION',m.acv)}${box('Upgrades','DUE UPON ROOF COMPLETION',m.upg)}</tr>
         <tr>${box('Deductible','DUE UPON ROOF COMPLETION',m.ded)}<td class="blank"></td></tr>
-        <tr>${box('Second Payment (Depreciation)','DUE UPON INSURANCE RELEASE OF FUNDS',m.depr)}${box('Total Contract Price','PLUS SUPPLEMENTS PAID BY CARRIER',m.total)}</tr>
+        <tr>${box('Second Payment (Depreciation)','DUE UPON INSURANCE RELEASE OF FUNDS',m.depr)}${box('Total Contract Price','PLUS SUPPLEMENTS PAID BY CARRIER',m.total,'tot')}</tr>
         <tr><td colspan="2" class="band">Customer understands that any additional supplements paid for by the insurance carrier are due to Red Hammer Construction Group.</td></tr>
       </table>`
     : `<table class="pay">
-        <tr>${depOn?box('Deposit','DUE UPON SIGNING',dep):''}${box('Balance Due','DUE UPON COMPLETION',m.balance)}${box('Total Contract Price','&nbsp;',m.total)}</tr>
+        <tr>${depOn?box('Deposit','DUE UPON SIGNING',dep):''}${box('Balance Due','DUE UPON COMPLETION',m.balance)}${box('Total Contract Price','&nbsp;',m.total,'tot')}</tr>
         <tr><td colspan="${depOn?3:2}" class="band">By signing below, the customer agrees to have Red Hammer Construction Group perform the work described above.<br>Work will be completed as listed herein; any change orders may result in a new or amended contract.</td></tr>
       </table>`;
 
@@ -4208,7 +4211,7 @@ function ivHtml(){
     table.tt{width:280px;margin:14px 0 0 auto}
     table.tt td{padding:5px 10px;font-size:9.5pt}
     table.tt td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
-    table.tt tr.due td{background:#2A2321;color:#F6EFE6;border-top:3px solid #B8893B;font-weight:700;font-size:12pt;padding:9px 10px}
+    table.tt tr.due td{background:#1B3F73;color:#fff;border-top:3px solid #B8893B;font-weight:700;font-size:12pt;padding:9px 10px}
   </style></head><body>
   <div class="page">
     <div class="hdr">
@@ -5789,8 +5792,8 @@ function showToast(msg){
 const RH_INSP_CSS=`
   .prop-title{font-size:21pt}
   .prop-title2{font-family:'Playfair Display',serif;font-size:13pt;font-weight:700;color:#8B1A1A;margin-top:3px}
-  .ov{background:#FBF8F4;border:1px solid #EFE6DA;border-radius:6px;padding:12px 16px;margin-bottom:16px}
-  .ov-k{font-size:7.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#9A7230;display:flex;align-items:center;gap:10px}
+  .ov{background:#EEF3F9;border:1px solid #C8D5E8;border-left:4px solid #1B3F73;border-radius:6px;padding:12px 16px;margin-bottom:16px}
+  .ov-k{font-size:7.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#1B3F73;display:flex;align-items:center;gap:10px}
   .ov-b{font-size:10pt;line-height:1.65;color:#2A2321;margin-top:7px}
   .ov-k+.ov-b{margin-top:9px}
   .cond{display:inline-block;padding:2px 10px;border-radius:999px;font-size:8pt;font-weight:700;letter-spacing:0;text-transform:none;white-space:nowrap}
@@ -5800,9 +5803,9 @@ const RH_INSP_CSS=`
   .cond-urgent{background:#FBE0DE;color:#A21C1C}
   .cover-ph{display:flex;justify-content:center;background:#F4F2EF;border-radius:6px;padding:8px}
   .cover-ph img,.ph-img img{display:block;border-radius:3px}
-  .area-hd{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:6px;margin-bottom:8px;border-bottom:2px solid #E6DCCF}
-  .area-hd h2{font-family:'Playfair Display',serif;font-size:16pt;font-weight:700;color:#2A2321}
-  .area-notes{font-size:9.5pt;line-height:1.65;color:#3A332F;margin-bottom:10px}
+  .area-hd{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:6px;margin-bottom:8px;border-bottom:2px solid #8B1A1A}
+  .area-hd h2{font-family:'Playfair Display',serif;font-size:16pt;font-weight:700;color:#8B1A1A}
+  .area-notes{font-size:9.5pt;line-height:1.65;color:#1F2A3A;margin-bottom:10px;background:#EEF3F9;border-left:4px solid #1B3F73;border-radius:0 5px 5px 0;padding:9px 13px}
   .phs{display:grid;gap:14px;margin-bottom:14px}
   .phs-2{grid-template-columns:1fr 1fr}
   .ph{background:#F4F2EF;border-radius:6px;padding:8px;display:flex;flex-direction:column;overflow:hidden}
@@ -5827,7 +5830,7 @@ const RH_INSP_CSS=`
   .opt-b li{margin-bottom:2px}
   .opt-f{background:#FBF8F4;border-top:1px solid #EFE6DA;padding:10px 14px;text-align:right}
   .opt.badged .opt-f{background:#FBF1EE}
-  .opt-p{font-family:'Playfair Display',serif;font-size:19pt;font-weight:700;color:#8B1A1A;line-height:1.1}
+  .opt-p{font-family:'Playfair Display',serif;font-size:19pt;font-weight:700;color:#1B3F73;line-height:1.1}
   .opt-n{font-size:7.5pt;color:#6B625C;margin-top:2px}
   .sub-hd{font-size:8pt;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:#2A2321;margin:4px 0 8px}
   table.cmp{margin-bottom:24px}
@@ -5840,7 +5843,7 @@ const RH_INSP_CSS=`
   table.cmp .ck{color:#9A7230;font-weight:700}
   table.cmp .dash{color:#B5ABA3}
   table.cmp tr.tot td{font-weight:700;background:#FBF8F4;border-top:2px solid #D9CBB8}
-  table.cmp tr.tot td.hi{color:#8B1A1A}
+  table.cmp tr.tot td.hi{color:#1B3F73}
   .optsel{display:flex;align-items:center;gap:10px 22px;flex-wrap:wrap;margin-top:22px;font-size:9.5pt;color:#2A2321}
   .optsel b{font-size:8pt;text-transform:uppercase;letter-spacing:.1em}
   .optsel span{display:inline-flex;align-items:center;gap:7px}
@@ -6095,15 +6098,16 @@ async function printProposal(opts={}){
     .step-l{font-size:8pt;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:#2A2321}
     .step-rule{flex:1;height:1px;background:#E6DCCF}
     .step.pine .step-n{color:#B8893B}
-    .story{border-radius:6px;padding:13px 16px 14px;font-size:9.5pt;line-height:1.7;margin-bottom:24px}
-    .story-k{font-size:7.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px}
-    .story.find{background:#FBF1EE;border:1px solid #EBCFC8;border-left:4px solid #8B1A1A}
-    .story.find .story-k{color:#8B1A1A}
-    .story.find .story-b{color:#3A2A27}
-    .story.fix{background:#FBF8F4;border:1px solid #EFE6DA;border-left:4px solid #2A2321;margin:0 0 6px}
-    .story.fix .story-k{color:#9A7230}
-    .story.fix .story-b{color:#2A2321}
-    .chk{display:inline-block;width:14px;height:14px;line-height:14px;text-align:center;border-radius:50%;background:#2A2321;color:#fff;font-size:8pt;margin-right:6px;vertical-align:-1px}
+    .story{border-radius:7px;padding:0;overflow:hidden;font-size:10pt;line-height:1.7;margin-bottom:24px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .story-k{font-size:8.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.12em;padding:8px 16px;color:#fff;display:flex;align-items:center}
+    .story-b{padding:12px 16px 14px}
+    .story.find{background:#EAF1FC;border:2px solid #1E5BB8}
+    .story.find .story-k{background:#1E5BB8}
+    .story.find .story-b{color:#12223A}
+    .story.fix{background:#E9F6EE;border:2px solid #1E7A45;margin:0 0 6px}
+    .story.fix .story-k{background:#1E7A45}
+    .story.fix .story-b{color:#12301F}
+    .chk{display:inline-block;width:16px;height:16px;line-height:16px;text-align:center;border-radius:50%;background:#fff;color:#1E7A45;font-size:9pt;font-weight:800;margin-right:8px}
 
     table{width:100%;border-collapse:collapse;margin-top:2px}
     thead th{background:#2A2321;color:#F6EFE6;padding:8px 10px;text-align:left;font-size:8pt;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border-bottom:2px solid #B8893B}
@@ -6113,16 +6117,16 @@ async function printProposal(opts={}){
     tr.li td.qty{color:#6B625C}
     tr.li td.amt{text-align:right;font-variant-numeric:tabular-nums}
     .li-note{font-size:8.5pt;font-style:italic;color:#857A72;margin-top:1px}
-    tr.sec-hd td{background:#F5EEE6;color:#8B1A1A;font-weight:700;font-size:8.5pt;letter-spacing:.08em;text-transform:uppercase;padding:7px 10px;border-left:4px solid #8B1A1A}
+    tr.sec-hd td{background:#8B1A1A;color:#fff;font-weight:700;font-size:8.5pt;letter-spacing:.1em;text-transform:uppercase;padding:7px 10px;border-left:4px solid #B8893B;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     tr.sec-sub td{text-align:right;font-size:9pt;font-weight:600;color:#6B625C;padding:5px 10px;border-top:1px solid #D9CBB8}
     tr.sec-sub td:last-child{font-weight:700;color:#2A2321;font-variant-numeric:tabular-nums}
 
     .total-row{display:flex;justify-content:flex-end;margin:14px 0 26px}
-    .total-box{background:#2A2321;color:#fff;padding:12px 20px;border-radius:6px;border-top:3px solid #B8893B;min-width:250px;display:flex;justify-content:space-between;align-items:center;gap:22px}
+    .total-box{background:#1B3F73;color:#fff;padding:12px 20px;border-radius:6px;border-top:3px solid #B8893B;min-width:250px;display:flex;justify-content:space-between;align-items:center;gap:22px}
     .total-label{font-size:8.5pt;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#EBD3A6}
     .total-amount{font-family:'Playfair Display',serif;font-size:17pt;font-weight:700}
-    .notes{margin-top:16px;padding:12px 14px;background:#FBF8F4;border:1px solid #EFE6DA;border-left:3px solid #B8893B;border-radius:5px;font-size:9.5pt;line-height:1.6;color:#3A332F}
-    .notes-k{font-size:7.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#9A7230;margin-bottom:5px}
+    .notes{margin-top:16px;padding:12px 14px;background:#EEF3F9;border:1px solid #C8D5E8;border-left:4px solid #1B3F73;border-radius:5px;font-size:9.5pt;line-height:1.6;color:#1F2A3A}
+    .notes-k{font-size:7.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#1B3F73;margin-bottom:5px}
     .footer{margin-top:26px;font-size:7.5pt;color:#8A8079;text-align:center;border-top:2px solid #8B1A1A;padding-top:10px;letter-spacing:.02em}
     @page{size:letter;margin:.65in .7in}
     @media print{
@@ -6526,7 +6530,7 @@ function printInsuranceBid(opts={}){
     thead{background:#2A2321;color:#F6EFE6}
     thead th{border-bottom:2px solid #B8893B}
     tbody tr:nth-child(even){background:#FCFAF7}
-    .grand-row td{background:#2A2321!important;color:#fff;border-top:2px solid #B8893B;font-weight:700;padding:8px 8px;font-variant-numeric:tabular-nums}
+    .grand-row td{background:#1B3F73!important;color:#fff;border-top:2px solid #B8893B;font-weight:700;padding:8px 8px;font-variant-numeric:tabular-nums}
     .summary-section{margin-top:28px;page-break-inside:avoid}
     .summary-title{font-family:'Playfair Display',serif;font-size:13pt;color:#2A2321;font-weight:700;border-bottom:2px solid #8B1A1A;padding-bottom:6px;margin-bottom:10px}
     .summary-table{width:340px;font-size:10pt}
@@ -8774,7 +8778,7 @@ async function printMaterials(){
   td{padding:5px 8px;border-bottom:1px solid #eee;font-size:10pt}
   tr:nth-child(even) td{background:#FCFAF7}
   .deliv-row td{color:#666;font-style:italic}
-  .total-row td{font-weight:700;color:#8B1A1A;border-top:2px solid #8B1A1A;border-bottom:none;font-size:11pt}
+  .total-row td{font-weight:700;color:#1B3F73;border-top:2px solid #1B3F73;border-bottom:none;font-size:11pt}
   .footer{margin-top:18px;font-size:9pt;color:#999}
   @media print{body{padding:8px}}</style></head><body>
   <h1>Red Hammer Construction Group</h1>
@@ -9306,11 +9310,11 @@ td:first-child{text-align:left}
 .xact2-totals{margin-top:14px;border:2px solid #E6DCCF;border-radius:4px;overflow:hidden}
 .xact2-tot-row{display:flex;justify-content:space-between;padding:5px 12px;border-bottom:1px solid #f0f0f0}
 .xact2-tot-row:last-child{border-bottom:none}
-.xact2-tot-row.highlight{background:#FBF8F4;font-weight:800;font-size:12px}
+.xact2-tot-row.highlight{background:#EDF2F9;font-weight:800;font-size:12px}
 .xact2-tot-row.deduct{background:#fff5f5}
 .xact2-tot-label{color:#444;font-weight:600}
 .xact2-tot-val{font-weight:700}
-.xact2-tot-val.green{color:#8B1A1A}
+.xact2-tot-val.green{color:#1B3F73}
 .xact2-tot-val.red{color:#dc2626}
 </style></head><body>${printable.innerHTML}</body></html>`;
 }
