@@ -1897,6 +1897,9 @@ tbody td{padding:7px 10px}
     <label class="dl-claim" id="dl-ppp" hidden>Photos per page
       <select class="pr-sel" id="dl-ppp-sel" onchange="rhReport.perPage=+this.value"><option value="1">1 (large)</option><option value="2">2</option><option value="4">4 (grid)</option></select>
     </label>
+    <label class="dl-claim" id="dl-prc" hidden>Pricing
+      <select class="pr-sel" id="dl-prc-sel" onchange="rhReport.pricing=this.value"><option value="summary">Summary (section subtotals)</option><option value="detailed">Detailed (price on every line)</option></select>
+    </label>
     <div class="dl-claim" id="dl-pay" hidden>
       <label class="cn-pay-on"><input type="checkbox" id="dl-pay-on" onchange="cnPayOn(this.checked)"> Money due up front for materials</label>
       <input class="pr-input cn-pay-amt" id="dl-pay-amt" type="text" inputmode="decimal" placeholder="50% or 2500" oninput="cnPayAmt(this.value)" aria-label="Amount due up front">
@@ -3435,7 +3438,7 @@ const TF_KEY='sb_publishable_abwSgNPjp16wWxIEnQY7-g_jHmU8Wre'; // publishable ke
 const RH_RATINGS={'':'No rating',good:'Good',fair:'Fair',poor:'Poor',urgent:'Needs immediate attention'};
 const RH_AREA_PRESETS=['Roof','Chimney','Gutters & downspouts','Siding & trim','Windows & doors','Fascia & soffit','Attic / ventilation','Interior (ceilings, walls)','Other'];
 function prKey(){ return 'a'+Math.random().toString(36).slice(2,9); }
-function prBlank(){ return {tfLink:'',tfToken:'',overall:'',summary:'',coverId:'',perPage:2,upFolder:'',uploads:[],areas:[{key:prKey(),name:'Roof',rating:'',notes:'',photos:[]}]}; }
+function prBlank(){ return {tfLink:'',tfToken:'',overall:'',summary:'',coverId:'',perPage:2,pricing:'summary',upFolder:'',uploads:[],areas:[{key:prKey(),name:'Roof',rating:'',notes:'',photos:[]}]}; }
 const prRating=v=>Object.prototype.hasOwnProperty.call(RH_RATINGS,v)?v:'';
 const prId=v=>/^[\w-]{1,80}$/.test(String(v||''))?String(v):'';
 let rhReport=prBlank();
@@ -3451,7 +3454,7 @@ function prNormalize(r){
     photos:Array.isArray(a.photos)?a.photos.filter(p=>p&&prId(p.id)).map(p=>({id:prId(p.id),caption:String(p.caption||'')})):[]
   })):b.areas;
   return {tfLink:String(r.tfLink||''),tfToken:String(r.tfToken||''),overall:prRating(r.overall),summary:String(r.summary||''),
-    coverId:prId(r.coverId),perPage:[1,2,4].includes(+r.perPage)?+r.perPage:2,areas,
+    coverId:prId(r.coverId),perPage:[1,2,4].includes(+r.perPage)?+r.perPage:2,pricing:r.pricing==='detailed'?'detailed':'summary',areas,
     upFolder:/^[\w-]{1,80}$/.test(String(r.upFolder||''))?String(r.upFolder):'',
     uploads:Array.isArray(r.uploads)?r.uploads.filter(u=>u&&prId(u.id)&&/^[\w-]+\/[\w-]+\.jpg$/.test(String(u.path||''))).map(u=>({id:prId(u.id),path:String(u.path),caption:String(u.caption||'')})):[]};
 }
@@ -5628,6 +5631,8 @@ function dlKindChanged(){
   document.getElementById('dl-pay-amt').value=rhPay.amt;
   document.getElementById('dl-pay-amt').disabled=!rhPay.on;
   document.getElementById('dl-ppp-sel').value=String(rhReport.perPage||2);
+  document.getElementById('dl-prc').hidden=kind!=='inspection';
+  document.getElementById('dl-prc-sel').value=rhReport.pricing==='detailed'?'detailed':'summary';
   if(kind==='insurance'){
     ibPrefill();
     const claim=document.getElementById('ib-claim').value.trim(), carrier=document.getElementById('ib-carrier').value.trim();
@@ -5883,14 +5888,30 @@ async function printInspectionProposal(){
     return `<div class="ph keep" style="height:${boxH}px"><div class="ph-img">${fit(im,boxW-16,boxH-50)}<span class="ph-n">${n}</span></div>${p.caption.trim()?`<div class="ph-cap">${escHtml(p.caption.trim())}</div>`:''}</div>`;
   };
   // An option's estimate: scope of work with quantities (no unit prices) and the option total
+  // Summary: quantities and a subtotal per section. Detailed: a price on every line too.
+  // Same rows as the regular Customer Estimate / Proposal.
+  const det=r.pricing==='detailed';
+  const markup=(parseFloat(document.getElementById('markup-pct')?.value)||0)/100;
+  const taxPct=(parseFloat(document.getElementById('tax-pct')?.value)||0)/100;
   const estHtml=a=>{
     const k=a.tier, std=k==='standard', nm=std?'':o.cards[k].name.trim(), rows=[];
+    let secSub=0, secName=null, subAll=0;
+    const subRow=()=>{ if(secSub>0) rows.push(`<tr class="sec-sub"><td colspan="${det?2:1}">${secName?escHtml(secName)+' Subtotal':'Subtotal'}</td><td>$${fmtMoney(secSub*(1+markup))}</td></tr>`); secSub=0; };
     rhTierItems(k).forEach(li=>{
-      if(li.type==='section'){ if(String(li.name||'').trim()) rows.push(`<tr class="sec-hd"><td colspan="2">${escHtml(li.name)}</td></tr>`); return; }
-      rows.push(`<tr class="li"><td>${escHtml(li.desc||'')}${li.note?`<div class="li-note">${escHtml(li.note)}</div>`:''}</td><td class="qty" style="text-align:right">${fmtNum(li.qty)} ${escHtml(li.unit||'')}</td></tr>`);
+      if(li.type==='section'){ subRow(); secName=li.name; if(String(li.name||'').trim()) rows.push(`<tr class="sec-hd"><td colspan="${det?3:2}">${escHtml(li.name)}</td></tr>`); return; }
+      const tot=li.qty*li.price; secSub+=tot; subAll+=tot;
+      const desc=`${escHtml(li.desc||'')}${li.note?`<div class="li-note">${escHtml(li.note)}</div>`:''}`;
+      rows.push(det
+        ? `<tr class="li"><td>${desc}</td><td class="qty" style="text-align:center">${fmtNum(li.qty)} ${escHtml(li.unit||'')}</td><td class="amt">$${fmtMoney(tot)}</td></tr>`
+        : `<tr class="li"><td>${desc}</td><td class="qty" style="text-align:right">${fmtNum(li.qty)} ${escHtml(li.unit||'')}</td></tr>`);
     });
+    subRow();
+    const head=det
+      ? '<th style="width:60%">Scope of Work</th><th style="width:20%;text-align:center">Qty / Unit</th><th style="width:20%;text-align:right">Amount</th>'
+      : '<th style="width:78%">Scope of Work</th><th style="width:22%;text-align:right">Qty / Unit</th>';
+    const tax=det&&taxPct>0?`<div style="display:flex;justify-content:flex-end;margin-top:6px;font-size:9.5pt;color:#555"><span style="margin-right:30px">Tax (${(taxPct*100).toFixed(1)}%)</span><span>$${fmtMoney(subAll*taxPct)}</span></div>`:'';
     return `<div class="area-hd"><h2>${std?'Scope of Work':escHtml(poOptLabel(k))+' — Scope of Work'}</h2></div>${nm?`<div class="area-notes">${escHtml(nm)}</div>`:''}
-      <table><thead><tr><th style="width:78%">Scope of Work</th><th style="width:22%;text-align:right">Qty / Unit</th></tr></thead><tbody>${rows.join('')}</tbody></table>
+      <table><thead><tr>${head}</tr></thead><tbody>${rows.join('')}</tbody></table>${tax}
       <div class="total-row"><div class="total-box"><span class="total-label">${std?'Total Investment':'Option Total'}</span><span class="total-amount">$${fmtMoney(std?poStdTotal():poPrice(k).amt)}</span></div></div>`;
   };
   const areaHtml=areas.map((a,i)=>{
