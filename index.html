@@ -5579,7 +5579,12 @@ async function rhOpenFromUrl(){
   if(_rhUrlDone||!RH_AUTH.user) return; _rhUrlDone=true;
   const q=new URLSearchParams(location.search);
   const est=q.get('est'), jobId=q.get('job')||q.get('crmJob');
-  if(est){ await loadJob(est); return; }
+  if(est){
+    await loadJob(est);
+    // Send to customer from the CRM: open on the document picker, where Send to customer finishes it
+    if(q.get('send')) setTimeout(()=>openDownloadPdf(),400);
+    return;
+  }
   if(jobId){
     const {data:j}=await db.from('jobs').select(RH_JOB_COLS).eq('id',jobId).maybeSingle();
     if(!j){ showToast('That CRM job wasn’t found'); return; }
