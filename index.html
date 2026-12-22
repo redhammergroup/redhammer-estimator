@@ -290,6 +290,12 @@ tbody tr:hover .pin-btn:not(.pinned){opacity:.8}
   .pp-bar>div>button{flex:1;justify-content:center;padding:10px 8px!important}
 }
 .dl-desc{display:block;margin-top:4px;font-size:.76rem;color:var(--text-3)}
+/* Inside the CRM (?embed): a Back to job button stands in for the logo */
+.hdr-back{display:inline-flex;align-items:center;gap:4px;background:var(--surface);border:1px solid var(--border-strong);border-radius:8px;padding:8px 14px;font-size:.85rem;font-weight:700;color:var(--text-1);cursor:pointer;white-space:nowrap}
+.hdr-back:hover{background:var(--surface-2)}
+.hdr-back[hidden]{display:none}
+body.rh-embed .brand-lockup{flex:1;visibility:hidden;width:0;overflow:hidden}
+body.rh-embed #install-btn{display:none}
 .save-state{font-size:.74rem;font-weight:600;color:var(--text-3);white-space:nowrap}
 .save-state.ok{color:#2E7A4C}
 .save-state.err{color:var(--brand)}
@@ -979,6 +985,7 @@ tbody td{padding:7px 10px}
 
 
 <header class="app-header">
+  <button type="button" class="hdr-back" id="hdr-back" onclick="rhEmbedBack()" hidden>&#8249; Back to job</button>
   <div class="brand-lockup">
     <span class="logo-plate"><img class="header-logo" id="header-logo" src="" alt="Red Hammer Construction Group logo"></span>
     <div class="header-info">
@@ -1889,6 +1896,7 @@ tbody td{padding:7px 10px}
       <button id="proposal-pdf-btn" onclick="downloadProposalPdf()" style="background:#8B1A1A;color:#fff;border:none;border-radius:6px;padding:8px 18px;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px">
         <span>&#128438;</span> Open &amp; Save as PDF
       </button>
+      <button onclick="rhSendToCustomer(window._previewKind,{fileOnly:true})" style="background:#333;color:#ddd;border:none;border-radius:6px;padding:8px 14px;font-size:13px;cursor:pointer;line-height:1">Save PDF to Files</button>
       <button onclick="rhSendToCustomer(window._previewKind)" style="background:#2E7A4C;color:#fff;border:none;border-radius:6px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;line-height:1">Send to customer</button>
       <button onclick="rhPreviewPrint()" style="background:#333;color:#ddd;border:none;border-radius:6px;padding:8px 14px;font-size:13px;cursor:pointer;line-height:1">&#128438; Print</button>
       <button onclick="closeProposalPreview()" style="background:#333;color:#aaa;border:none;border-radius:6px;padding:8px 14px;font-size:13px;cursor:pointer;line-height:1">&#10005; Close</button>
@@ -1932,6 +1940,7 @@ tbody td{padding:7px 10px}
     <div class="dl-how">Check it in the preview, then <b>Download PDF</b> saves the file to your Downloads folder (on a phone, open it from the notification to text or email it), or <b>Print</b> opens the print window. <b>Send to customer</b> files it under the CRM job and gives you a link to text or email.</div>
     <div class="modal-actions">
       <button class="modal-cancel" onclick="closeDownloadPdf()">Cancel</button>
+      <button class="modal-cancel" onclick="dlFile()" title="Save a PDF of it under Documents on the CRM job">Save PDF to Files</button>
       <button class="modal-cancel" onclick="dlSend()" title="Save it to the CRM job and send the customer a link">Send to customer</button>
       <button class="dl-go" id="dl-go" onclick="dlPreview()">Preview</button>
     </div>
@@ -5545,22 +5554,23 @@ function rhRenderJobPicker(){
     <span>${escHtml([j.address,board(j.trade),/^c_/.test(j.stage||'')?'':j.stage,j.lost?'Lost':''].filter(Boolean).join(' · '))}</span>
   </button>`).join('');
 }
-function rhPickJob(id){
+// Fills in what the estimate doesn't have yet from the CRM card
+function rhFillFromJob(j){
+  [['f-name',j.name],['f-addr',j.address],['f-phone',j.phone],['f-email',j.email]].forEach(([fid,v])=>{
+    const el=document.getElementById(fid); if(el&&!el.value.trim()&&v) el.value=v;
+  });
+  updateJobBar();
+}
+function rhPickJob(id,{quiet=false}={}){
   const j=id?(_rhJobs||[]).find(x=>x.id===id):null;
   if(id&&!j) return;
   rhJob=j;
-  if(j){
-    // Fill in what the estimate doesn't have yet from the CRM card
-    [['f-name',j.name],['f-addr',j.address],['f-phone',j.phone],['f-email',j.email]].forEach(([fid,v])=>{
-      const el=document.getElementById(fid); if(el&&!el.value.trim()&&v) el.value=v;
-    });
-    updateJobBar();
-  }
+  if(j) rhFillFromJob(j);
   rhRenderJobLink();
   const after=_rhAfterPick; _rhAfterPick=null;
   document.getElementById('job-pick-modal').classList.remove('open');
   if(rhCur.id||j) rhSaveNow({force:!!rhCur.id});
-  showToast(j?'Linked to '+(j.name||'the CRM job'):'Not linked to a CRM job');
+  if(!quiet) showToast(j?'Linked to '+(j.name||'the CRM job'):'Not linked to a CRM job');
   if(j&&after) after();
 }
 // The CRM opens the estimator with ?job=<id> (new estimate for that job) or ?est=<id> (open an estimate)
@@ -5576,8 +5586,32 @@ async function rhOpenFromUrl(){
     // Already has an estimate? Open the newest one instead of starting over
     const {data:ests}=await db.from('estimates').select('id').eq('job_id',jobId).order('updated_at',{ascending:false}).limit(1);
     if(ests&&ests[0]&&!q.get('new')){ await loadJob(ests[0].id); return; }
-    _rhJobs=[j]; rhPickJob(j.id);
+    _rhJobs=[j]; rhPickJob(j.id,{quiet:RH_EMBED});
   }
+}
+
+// ─── INSIDE THE CRM ───
+// The CRM shows the estimator full-screen in a frame (?embed=1 plus ?job= or ?est=) when you tap
+// Create estimate or Open on a job. Back to job saves first, then tells the CRM to close the frame.
+const RH_EMBED=new URLSearchParams(location.search).has('embed')&&window.parent!==window;
+if(RH_EMBED){
+  document.body.classList.add('rh-embed');
+  document.getElementById('hdr-back').hidden=false;
+  // The phone's back button in the CRM: save, then go back the same way
+  window.addEventListener('message',e=>{ if(e.origin===location.origin&&e.data?.type==='rh-est-close-request') rhEmbedBack(); });
+}
+async function rhEmbedBack(){
+  const btn=document.getElementById('hdr-back');
+  btn.disabled=true;
+  const ok=!RH_AUTH.user||await rhSaveNow(); // signed out there's nothing it could save
+  btn.disabled=false;
+  if(!ok){ showToast('Not saved yet. Check your signal and try again.'); return; }
+  window.parent.postMessage({type:'rh-est-back',estimateId:rhCur.id||null},location.origin);
+}
+// sms: and mailto: links open from the top window, since a frame can't always hand them to the phone
+function rhOpenOutside(url){
+  const a=document.createElement('a'); a.href=url; a.target=RH_EMBED?'_top':'_self';
+  document.body.appendChild(a); a.click(); a.remove();
 }
 
 // ─── CLEAR ───
@@ -5602,7 +5636,9 @@ function clearEstimate(){
   document.querySelectorAll('#measure-body input[type=number][id^=p-]').forEach(el=>el.value='0');
   // new estimate number — increment via Supabase (consistent across devices)
   rhClaimEstNum();
-  rhCur={id:null,snap:''}; rhEstName=''; rhJob=null; rhRenderJobLink(); rhSetSaveState('');
+  // Inside the CRM a new estimate stays on the same job
+  const keepJob=RH_EMBED?rhJob:null;
+  rhCur={id:null,snap:''}; rhEstName=''; rhJob=keepJob; if(keepJob) rhFillFromJob(keepJob); rhRenderJobLink(); rhSetSaveState('');
   document.getElementById('f-date').value=new Date().toISOString().slice(0,10);
   // Reset materials list so the modal doesn't show stale data
   matRows = [];
@@ -5925,6 +5961,12 @@ function dlSend(){
   closeDownloadPdf();
   rhSendToCustomer(kind);
 }
+function dlFile(){
+  const kind=dlKind();
+  if(!rhDocReady(kind)){ showToast(rhNotReadyMsg(kind)); return; }
+  closeDownloadPdf();
+  rhSendToCustomer(kind,{fileOnly:true});
+}
 
 // Changes a CRM job the way the CRM does: only if nobody changed it since it was read, else read again and retry
 async function rhJobMutate(id, fn){
@@ -5945,15 +5987,16 @@ function rhSendState(msg,busy){
   document.getElementById('send-msg').textContent=msg;
   document.getElementById('send-spin').hidden=!busy;
 }
-async function rhSendToCustomer(kind){
+// fileOnly: just save the PDF under the job's Documents (Save PDF to Files); otherwise also make the customer link
+async function rhSendToCustomer(kind,{fileOnly=false}={}){
   if(!RH_AUTH.user){ rhShowLogin(true); return; }
   if(!rhDocReady(kind)){ showToast(rhNotReadyMsg(kind)); return; }
-  if(!rhJob){ _rhAfterPick=()=>rhSendToCustomer(kind); rhOpenJobPicker('Which CRM job should this go to?'); return; }
+  if(!rhJob){ _rhAfterPick=()=>rhSendToCustomer(kind,{fileOnly}); rhOpenJobPicker(fileOnly?'Which CRM job should this be saved to?':'Which CRM job should this go to?'); return; }
   const d=RH_DOC_KINDS[kind]||{}, v=id=>(document.getElementById(id)?.value||'').trim();
   const estNum=kind==='invoice'?ivNum():v('f-estnum');
   const title=(RH_SEND_TITLE[kind]||'Estimate')+(estNum?' '+estNum:'');
   const fname=rhPdfName(kind);
-  document.getElementById('send-title').textContent='Send '+(RH_SEND_TITLE[kind]||'estimate').toLowerCase();
+  document.getElementById('send-title').textContent=(fileOnly?'Save ':'Send ')+(RH_SEND_TITLE[kind]||'estimate').toLowerCase()+(fileOnly?' to Files':'');
   document.getElementById('send-ready').hidden=true;
   document.getElementById('send-modal').classList.add('open');
   try{
@@ -5963,7 +6006,7 @@ async function rhSendToCustomer(kind){
     rhSendState('Making a full-quality PDF… (photo reports take a little longer)',true);
     let html; rhImgHi=true;
     try{ html=await rhDocHtml(kind); } finally { rhImgHi=false; }
-    if(!html) throw new Error('Nothing to send yet');
+    if(!html) throw new Error('Nothing to save yet');
     const blob=await rhHtmlToPdf(html,{landscape:!!d.landscape,hiRes:!!d.hiRes,hiScale:3,footer:rhDocFooter(kind)});
     rhDocKind=kind;
 
@@ -5973,38 +6016,52 @@ async function rhSendToCustomer(kind){
     if(up.error) throw up.error;
 
     // One link per estimate and document; sending again points it at the new PDF
-    const {data:found,error:fe}=await db.from('estimate_links').select('token,file_path')
-      .eq('estimate_id',estId).eq('kind',kind).eq('disabled',false).order('created_at',{ascending:false}).limit(1);
-    if(fe) throw fe;
-    const link={job_id:jobId,estimate_id:estId,kind,title,customer_name:v('f-name'),file_path:path,updated_at:new Date().toISOString()};
-    let token, oldPath=null;
-    if(found&&found[0]){
-      token=found[0].token; oldPath=found[0].file_path;
-      const {error}=await db.from('estimate_links').update(link).eq('token',token);
-      if(error) throw error;
-    } else {
-      const {data:ins,error}=await db.from('estimate_links').insert(link).select('token').single();
-      if(error) throw error;
-      token=ins.token;
+    let url='';
+    if(!fileOnly){
+      const {data:found,error:fe}=await db.from('estimate_links').select('token')
+        .eq('estimate_id',estId).eq('kind',kind).eq('disabled',false).order('created_at',{ascending:false}).limit(1);
+      if(fe) throw fe;
+      const link={job_id:jobId,estimate_id:estId,kind,title,customer_name:v('f-name'),file_path:path,updated_at:new Date().toISOString()};
+      let token;
+      if(found&&found[0]){
+        token=found[0].token;
+        const {error}=await db.from('estimate_links').update(link).eq('token',token);
+        if(error) throw error;
+      } else {
+        const {data:ins,error}=await db.from('estimate_links').insert(link).select('token').single();
+        if(error) throw error;
+        token=ins.token;
+      }
+      url=RH_VIEW_URL+token;
     }
-    const url=RH_VIEW_URL+token;
 
-    // File it under Documents on the CRM job, note it, and move a Retail lead to Estimate Sent
+    // File it under Documents on the CRM job (one entry per estimate and document, replaced each time),
+    // note it, and when sending move a Retail lead to Estimate Sent
     const {data:perms}=await db.rpc('my_emp_perms'); // null for the owner
     const canStage=!perms||!!perms.edit;
     const total=Math.round(computeTotals().grand*100)/100;
     const docId='est-'+estId.slice(0,8)+'-'+kind;
+    let oldPath=null;
     await rhJobMutate(jobId,j=>{
       j.docs=j.docs||[];
-      const doc={id:docId,name:fname,type:'application/pdf',t:Date.now(),assetId:path,category:'Estimate',total,estimateId:estId,kind,link:url};
-      const i=j.docs.findIndex(x=>x.id===docId);
+      const i=j.docs.findIndex(x=>x.id===docId), prev=i>=0?j.docs[i]:null;
+      oldPath=prev&&prev.assetId!==path?prev.assetId:null;
+      const doc={id:docId,name:fname,type:'application/pdf',t:Date.now(),assetId:path,category:'Estimate',total,estimateId:estId,kind,link:url||prev?.link||''};
       if(i>=0) j.docs[i]=doc; else j.docs.push(doc);
       j.notes=j.notes||[];
       j.notes.push({id:Math.random().toString(36).slice(2,12),t:Date.now(),kind:'system',
-        text:`${title} ${i>=0?'updated':'sent'} from the estimator${total?' ($'+fmtMoney(total)+')':''}`});
-      if(canStage&&j.trade!=='roofing'&&['Lead','Hot Lead','Appointment'].includes(j.stage)) j.stage='Estimate Sent';
+        text:`${title} ${fileOnly?'saved to Files':prev?.link?'sent again':'sent'} from the estimator${total?' ($'+fmtMoney(total)+')':''}`});
+      if(!fileOnly&&canStage&&j.trade!=='roofing'&&['Lead','Hot Lead','Appointment'].includes(j.stage)) j.stage='Estimate Sent';
     });
-    if(oldPath&&oldPath!==path) db.storage.from('files').remove([oldPath]).catch(()=>{});
+    // The replaced PDF goes, unless a customer link still shows it
+    if(oldPath){
+      const {data:still}=await db.from('estimate_links').select('token').eq('file_path',oldPath).eq('disabled',false).limit(1);
+      if(!still||!still.length) db.storage.from('files').remove([oldPath]).then(()=>{},()=>{});
+    }
+    if(fileOnly){
+      rhSendState(`Saved to Documents on ${job.name||'the CRM job'}.`,false);
+      return;
+    }
     db.from('estimates').update({status:'sent'}).eq('id',estId).then(()=>{});
 
     _rhSent={url,blob,fname,title,phone:v('f-phone'),email:v('f-email'),name:v('f-name')};
@@ -6015,7 +6072,7 @@ async function rhSendToCustomer(kind){
     rhSendState(`Saved to Documents on ${job.name||'the CRM job'}. Send the link:`,false);
     document.getElementById('send-ready').hidden=false;
   }catch(e){
-    rhSendState('Couldn’t send: '+(e?.message||e),false);
+    rhSendState((fileOnly?'Couldn’t save: ':'Couldn’t send: ')+(e?.message||e),false);
   }
 }
 function rhCloseSend(){ document.getElementById('send-modal').classList.remove('open'); }
@@ -6029,11 +6086,11 @@ async function rhSendCopy(){
 }
 function rhSendText(){
   if(!_rhSent?.phone) return;
-  location.href=`sms:${_rhSent.phone.replace(/[^\d+]/g,'')}?&body=${encodeURIComponent(rhSendMsg())}`;
+  rhOpenOutside(`sms:${_rhSent.phone.replace(/[^\d+]/g,'')}?&body=${encodeURIComponent(rhSendMsg())}`);
 }
 function rhSendEmail(){
   const subj=`Your ${_rhSent.title} from Red Hammer Construction Group`;
-  location.href=`mailto:${encodeURIComponent(_rhSent.email||'')}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(rhSendMsg())}`;
+  rhOpenOutside(`mailto:${encodeURIComponent(_rhSent.email||'')}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(rhSendMsg())}`);
 }
 async function rhSendShare(){
   try{ await navigator.share({title:_rhSent.title,text:rhSendMsg(),url:_rhSent.url}); }catch(e){}
