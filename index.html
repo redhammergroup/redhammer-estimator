@@ -4965,14 +4965,17 @@ async function confirmDelModal(){
     lineItems.splice(_pendingDelIdx,1);
     renderTable();recalcSummary();
   } else if(_pendingDelType==='tpl'&&_pendingDelId!==null){
-    const {error}=await db.from('est_templates').delete().eq('id',_pendingDelId);
-    if(!error){
+    // Only Gabriel, or someone with "Delete anything" in the CRM, can delete; for anyone else nothing is removed
+    const {data:gone,error}=await db.from('est_templates').delete().eq('id',_pendingDelId).select('id');
+    if(!error&&!(gone&&gone.length)) showToast('Only Gabriel can delete templates. Ask him to remove it.');
+    else if(!error){
       if(currentLoadedTemplateId===_pendingDelId){currentLoadedTemplateId=null;updateActiveTplLabel();}
       renderTemplatesList();showToast('Template deleted');
     }
   } else if(_pendingDelType==='job'&&_pendingDelId!==null){
-    const {error}=await db.from('estimates').delete().eq('id',_pendingDelId);
-    if(!error){ if(rhCur.id===_pendingDelId) rhCur={id:null,snap:''}; renderJobsList();showToast('Job deleted');}
+    const {data:gone,error}=await db.from('estimates').delete().eq('id',_pendingDelId).select('id');
+    if(!error&&!(gone&&gone.length)) showToast('You can\'t delete estimates. In the CRM, tap 🗑 next to it on the job\'s Files tab to ask Gabriel.');
+    else if(!error){ if(rhCur.id===_pendingDelId) rhCur={id:null,snap:''}; renderJobsList();showToast('Job deleted');}
   } else if(_pendingDelType==='clearall'){
     lineItems=[];
     renderTable();recalcSummary();
