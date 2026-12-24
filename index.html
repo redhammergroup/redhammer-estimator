@@ -6066,7 +6066,8 @@ async function rhSendToCustomer(kind,{fileOnly=false}={}){
       j.docs=j.docs||[];
       const i=j.docs.findIndex(x=>x.id===docId), prev=i>=0?j.docs[i]:null;
       oldPath=prev&&prev.assetId!==path?prev.assetId:null;
-      const doc={id:docId,name:fname,type:'application/pdf',t:Date.now(),assetId:path,category:'Estimate',total,estimateId:estId,kind,link:url||prev?.link||''};
+      // a name someone changed in the CRM (renamed) stays when the document is sent again
+      const doc={id:docId,name:prev&&prev.renamed?prev.name:fname,renamed:!!(prev&&prev.renamed),type:'application/pdf',t:Date.now(),assetId:path,category:'Estimate',total,estimateId:estId,kind,link:url||prev?.link||''};
       if(i>=0) j.docs[i]=doc; else j.docs.push(doc);
       j.notes=j.notes||[];
       j.notes.push({id:Math.random().toString(36).slice(2,12),t:Date.now(),kind:'system',
