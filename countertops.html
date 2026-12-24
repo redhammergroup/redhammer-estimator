@@ -168,6 +168,29 @@
   .material-select{margin-bottom:4px; width:92px; display:block;}
   #sectionBody .sec-name{width:120px;}
 
+  /* Phones: wide tables scroll sideways inside their tab, everything else stacks.
+     Kept under 720px wide, the width the estimator draws the PDF at, so the PDF keeps the desktop layout. */
+  @media screen and (max-width:700px){
+    body{padding:0;}
+    .sheet{border-radius:0;}
+    header{padding:12px 14px;}
+    .brand h1{font-size:17px;}
+    .tabs-nav{overflow-x:auto;}
+    .tab-btn{flex:none; white-space:nowrap; padding:12px 12px;}
+    .tab-panel{padding:14px 12px;}
+    .tab-panel > table{display:block; overflow-x:auto; -webkit-overflow-scrolling:touch;}
+    .rates-bar{gap:12px; padding:12px;}
+    .rate-item input, .rate-item select{width:88px;}
+    .summary-grid, .edoc-meta{grid-template-columns:1fr !important; gap:12px;}
+    .estimate-doc .edoc-header{flex-direction:column; align-items:flex-start; gap:12px; padding:16px;}
+    .estimate-doc .edoc-header > div:last-child{text-align:left !important;}
+    .edoc-body{padding:16px 14px;}
+    .price-line{gap:8px; flex-wrap:wrap;}
+    .sig-row{grid-template-columns:1fr; margin-top:40px;}
+    .btn-row{flex-wrap:wrap;}
+    .btn-row .action{flex:1 1 140px;}
+  }
+
   @page{ margin:0.4in; }
   @media print{
     .no-print, .mini-reset, .scope-edited-note, .extra-cost, .addon-btns, .deposit-ctl{display:none !important;}
@@ -1527,6 +1550,92 @@ function printEstimateSinglePage(){
   window.print();
 }
 
+/* ---------- INSIDE THE ESTIMATOR ----------
+   The estimator (index.html) loads this page in its Countertops section and sets window.ctHost.
+   There the countertop job is part of the open estimate: the estimator saves it with the estimate
+   (so it reaches the CRM), loads it back, fills in the customer, and makes the PDF. Nothing is kept
+   on the device, so one customer's job never shows up on another's estimate. */
+const HOST = (function(){ try{ return window.parent !== window && window.parent.ctHost ? window.parent.ctHost : null; }catch(e){ return null; } })();
+
+function ctTotal(){ return T4.total || 0; }
+function ctHasContent(){ return ctTotal() > 0; }
+// Back to a blank job (a new estimate, or one without countertops)
+function ctBlank(){
+  isRestoring = true;
+  ['amountDueUpfront','amountDueCompletion'].forEach(id => { delete document.getElementById(id).dataset.userEdited; });
+  document.getElementById('sectionBody').innerHTML = '';
+  document.getElementById('slabBody').innerHTML = '';
+  document.getElementById('extraItemsContainer').innerHTML = '';
+  mlDriver = 'auto'; mlLaborRate = 0; mlMaterialValue = 0;
+  ['pdLaborPrice','pdMaterialPrice','pdDiscount'].forEach(id => { document.getElementById(id).value = 0; });
+  ['custName','custPhone','custEmail','jobAddress','amountDueUpfront','amountDueCompletion','estStoneName'].forEach(id => { document.getElementById(id).value = ''; });
+  document.getElementById('estStoneName').dataset.userEdited = '';
+  document.getElementById('scopeList').innerHTML = 'Add sections in Tab 1 to auto-generate scope.';
+  setEstimateView('simple');
+  isRestoring = false;
+  addSection('Counter Run 1');
+  document.getElementById('estDate').valueAsDate = new Date();
+  attachListeners();
+  recalcAll();
+}
+// Customer details from the estimator. A box someone typed over keeps what they typed; the estimate # always follows the estimator.
+function ctSetCustomer(c){
+  let changed = false;
+  Object.entries(c || {}).forEach(([id, v]) => {
+    const el = document.getElementById(id); if(!el || v == null) return;
+    v = String(v);
+    if(id === 'estNum' || el.value === '' || el.value === el.dataset.hostVal){
+      if(el.value !== v){ el.value = v; changed = true; }
+      el.dataset.hostVal = v;
+    }
+  });
+  if(changed) recalcAll();
+}
+// The Estimate tab as a full page, drawn the way it prints, for the estimator's PDF maker
+function ctDocHtml(){
+  syncTermsPrintView();
+  const src = document.documentElement, copy = src.cloneNode(true);
+  // a copy only keeps the values written in the HTML, so carry over what's typed
+  const a = src.querySelectorAll('input,textarea,select'), b = copy.querySelectorAll('input,textarea,select');
+  a.forEach((el, i) => {
+    const c = b[i];
+    if(el.tagName === 'TEXTAREA') c.textContent = el.value;
+    else if(el.tagName === 'SELECT') Array.from(c.options).forEach((o, k) => o.toggleAttribute('selected', k === el.selectedIndex));
+    else if(el.type === 'checkbox' || el.type === 'radio') c.toggleAttribute('checked', el.checked);
+    else c.setAttribute('value', el.value);
+  });
+  copy.querySelectorAll('script, #dynamicPageSize').forEach(s => s.remove());
+  // example text in an empty box would read like real details, and a date box shows a calendar icon
+  copy.querySelectorAll('[placeholder]').forEach(el => el.removeAttribute('placeholder'));
+  copy.querySelectorAll('input[type=date]').forEach(el => {
+    const m = String(el.getAttribute('value') || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    el.setAttribute('type', 'text'); el.setAttribute('value', m ? m[2] + '/' + m[3] + '/' + m[1] : '');
+  });
+  // use the print rules on screen, since the PDF maker draws the page as a screen
+  let css = '';
+  for(const sheet of document.styleSheets){
+    let rules; try{ rules = sheet.cssRules; }catch(e){ continue; }
+    for(const r of rules) if(r.media && /print/.test(r.media.mediaText)) for(const x of r.cssRules) css += x.cssText + '\n';
+  }
+  const st = document.createElement('style'); st.textContent = css;
+  copy.querySelector('head').appendChild(st);
+  return '<!DOCTYPE html>' + copy.outerHTML;
+}
+
+if(HOST){
+  // saving goes through the estimate, not this device
+  storageOk = false;
+  scheduleSave = function(){ if(!isRestoring) HOST.changed(); };
+  saveNow = function(){};
+  setSaveStatus('Saves with the estimate');
+  document.querySelectorAll('.btn-row').forEach(r => { if(!r.closest('#tab4')) r.style.display = 'none'; });
+  printEstimateSinglePage = function(){ HOST.pdf(); };
+  printEstimateForPaper = function(){ HOST.pdf(); };
+  document.getElementById('estNum').value = '';
+  ctBlank();
+  document.getElementById('termsText').addEventListener('input', autoGrowTerms);
+  HOST.ready(window);
+} else {
 // init — reopen the last job if one was saved on this device
 if(!loadSavedJob()){
   document.getElementById('estDate').valueAsDate = new Date();
@@ -1539,6 +1648,7 @@ document.getElementById('termsText').addEventListener('input', autoGrowTerms);
 // save immediately if the tab is closed, refreshed, or put in the background
 window.addEventListener('pagehide', function(){ clearTimeout(saveTimer); saveNow(); });
 document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden'){ clearTimeout(saveTimer); saveNow(); } });
+}
 </script>
 
 </body>

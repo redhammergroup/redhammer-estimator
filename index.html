@@ -559,7 +559,7 @@ tbody tr:hover .note-input,.note-input:focus{border-bottom-color:var(--border-st
 
 /* ─── COUNTERTOP SECTION ─── */
 .ct-embed{overflow-x:auto}
-#ct-frame{display:block;width:100%;min-width:980px;height:calc(100vh - 110px);min-height:500px;border:0;background:#fff}
+#ct-frame{display:block;width:100%;height:calc(100vh - 110px);min-height:500px;border:0;background:#fff}
 .ct-wrap{max-width:1100px;margin:0 auto;padding:20px 16px}
 .ct-tabs-nav{display:flex;gap:0;background:var(--surface-2);border:1px solid var(--border);border-radius:10px 10px 0 0;overflow:hidden;margin-bottom:0}
 .ct-tab-btn{flex:1;padding:11px 8px;background:none;border:none;border-bottom:3px solid transparent;color:var(--text-3);font-family:inherit;font-weight:700;font-size:.75rem;cursor:pointer;text-transform:uppercase;letter-spacing:.05em;transition:all .15s}
@@ -5283,7 +5283,8 @@ function collectEstimateData(){
     options: JSON.parse(JSON.stringify(rhOpts)),
     contract: JSON.parse(JSON.stringify(rhContract)),
     invoice: JSON.parse(JSON.stringify(rhInvoice)),
-    pay: {...rhPay}
+    pay: {...rhPay},
+    countertops: ctCollect()
   };
 }
 
@@ -5336,6 +5337,7 @@ function restoreEstimateData(data){
   prResetAll(data);
   cnReset(data);
   ivReset(data);
+  ctLoad(data.countertops);
   renderTable(); recalcSummary();
 }
 
@@ -5350,7 +5352,11 @@ let _rhSaveT=null, _rhSaving=null, _rhSaveErr=false;
 const RH_JOB_COLS='id,trade,stage,lost,updated_at,name:data->>name,address:data->>address,phone:data->>phone,email:data->>email';
 
 function rhEstRow(){
-  const data=collectEstimateData(), c=data.customer, t=computeTotals();
+  const data=collectEstimateData(), c=data.customer;
+  let t=computeTotals();
+  // a countertop-only estimate shows the countertop total in the CRM
+  let trade=data.trade||'';
+  if(data.countertops && !rhAnyTierItems()){ const g=+data.countertops.total||0; t={...t, sub:g, oop:0, tax:0, grand:g}; trade='countertops'; }
   const money=n=>Math.round(n*100)/100;
   return {
     name:rhEstName||[c['f-name'],c['f-addr']].filter(Boolean).join(' — ')||'Untitled estimate',
@@ -5358,7 +5364,7 @@ function rhEstRow(){
     customer_name:c['f-name']||'', customer_phone:c['f-phone']||'', customer_email:c['f-email']||'',
     customer_address:c['f-addr']||'', customer_city:c['f-city']||'', customer_zip:c['f-zip']||'',
     estimate_date:c['f-date']||null, claim_number:c['f-claim']||'', adjuster:c['f-adj']||'',
-    trade:data.trade||'',
+    trade,
     subtotal:money(t.sub), overhead_profit:money(t.oop), tax:money(t.tax), total:money(t.grand),
     markup_pct:money(t.markup*100), tax_pct:money(t.taxPct*100),
     data
@@ -5376,7 +5382,7 @@ async function rhSaveNow({force=false}={}){
   if(!RH_AUTH.user) return false;
   // This estimate as it is right now (New or Load may replace it while an earlier save finishes)
   const cur=rhCur, row=rhEstRow(), snap=rhSnapOf(row), c=row.data.customer;
-  const hasContent=!!(c['f-name']||c['f-addr']||rhAnyTierItems()||prHasContent());
+  const hasContent=!!(c['f-name']||c['f-addr']||rhAnyTierItems()||prHasContent()||row.data.countertops);
   if(_rhSaving) await _rhSaving.catch(()=>{});
   if(!force&&snap===cur.snap) return true;
   if(!force&&!cur.id&&!hasContent) return true;
@@ -5630,6 +5636,7 @@ function clearEstimate(){
   skLoad(null);
   prResetAll(null);
   cnReset(null);
+  ctLoad(null);
   ['f-name','f-addr','f-city','f-zip','f-phone','f-email','f-claim','f-adj','f-notes','f-inspection','f-resolution'].forEach(id=>{
     const el=document.getElementById(id);if(el)el.value='';
   });
@@ -5701,6 +5708,7 @@ const RH_DOC_KINDS = {
   contract_cash:{label:'Cash Contract',             desc:'Work order with scope, deposit and balance due', file:'Cash-Contract'},
   contract_ins: {label:'Insurance Contract',        desc:'Work order with adjuster scope, payments and supplements', file:'Insurance-Contract'},
   invoice:   {label:'Invoice',                      desc:'Bill for work done, from the Invoice section', file:'Invoice'},
+  countertops:{label:'Countertop Estimate',          desc:'Granite & stone estimate from the Countertops section', file:'Countertop-Estimate'},
 };
 
 function rhLoadScript(src){
@@ -5833,15 +5841,18 @@ async function rhDocHtml(kind){
   if(kind==='xactimate') return xact2Html();
   if(kind==='invoice') return ivHtml();
   if(kind==='contract_cash'||kind==='contract_ins') return cnHtml(kind==='contract_ins'?'insurance':'cash');
+  if(kind==='countertops'){ await ctLoaded(); return ctWin.ctHasContent()?ctWin.ctDocHtml():''; }
   return '';
 }
 
 function openDownloadPdf(kind){
-  const hasXact=!!document.getElementById('xact2-printable');
+  const hasXact=!!document.getElementById('xact2-printable'), hasCt=!!ctCollect();
+  const inCt=!!document.querySelector('#section-countertops.sec-active');
+  if(!kind&&(inCt||(hasCt&&!rhAnyTierItems()))) kind='countertops';
   kind=kind||rhDocKind||(prHasContent()||rhOpts.on?'inspection':splitMode==='summary'?'summary':'detailed');
   if(kind==='xactimate'&&!hasXact) kind='detailed';
   document.getElementById('dl-kind').innerHTML=Object.entries(RH_DOC_KINDS)
-    .filter(([k])=>k!=='xactimate'||hasXact)
+    .filter(([k])=>(k!=='xactimate'||hasXact)&&(k!=='countertops'||hasCt||kind==='countertops'))
     .map(([k,d])=>`<option value="${k}"${k===kind?' selected':''}>${escHtml(d.label)}</option>`).join('');
   dlKindChanged();
   document.getElementById('dl-modal').classList.add('open');
@@ -5876,13 +5887,14 @@ function dlEditClaim(){
 // The inspection report can go out with findings or typed option prices and no line items.
 function rhDocReady(kind){
   if(kind==='invoice') return ivReady();
+  if(kind==='countertops') return !!ctCollect();
   if(kind==='xactimate'||kind==='contract_cash'||kind==='contract_ins') return true;
   if(kind==='inspection') return prHasContent()||rhAnyTierItems()||(rhOpts.on&&RH_OPT_KEYS.some(poFilled));
   return rhAnyTierItems();
 }
 async function dlPreview(){
   const kind=dlKind();
-  if(!rhDocReady(kind)){ showToast(kind==='invoice'?'Add a priced line in the Invoice section first':kind==='inspection'?'Add findings, photos or options first':'Add line items first'); return; }
+  if(!rhDocReady(kind)){ showToast(kind==='invoice'?'Add a priced line in the Invoice section first':kind==='countertops'?'Price the countertops first (Countertops section)':kind==='inspection'?'Add findings, photos or options first':'Add line items first'); return; }
   let fname=document.getElementById('dl-fname').value.trim()||rhPdfName(kind);
   if(!/\.pdf$/i.test(fname)) fname+='.pdf';
   closeDownloadPdf();
@@ -5917,7 +5929,7 @@ function rhPreviewPrint(){
 }
 async function dlDownload(){
   const kind=dlKind();
-  if(!rhDocReady(kind)){ showToast(kind==='invoice'?'Add a priced line in the Invoice section first':kind==='inspection'?'Add findings, photos or options first':'Add line items before downloading'); return; }
+  if(!rhDocReady(kind)){ showToast(kind==='invoice'?'Add a priced line in the Invoice section first':kind==='countertops'?'Price the countertops first (Countertops section)':kind==='inspection'?'Add findings, photos or options first':'Add line items before downloading'); return; }
   let fname=document.getElementById('dl-fname').value.trim()||rhPdfName(kind);
   if(!/\.pdf$/i.test(fname)) fname+='.pdf';
   const btn=document.getElementById('dl-go'), lbl=btn.textContent;
@@ -5941,7 +5953,7 @@ function rhFinishPdf(blob, fname){
 
 async function dlPrint(){
   const kind=dlKind();
-  if(!rhDocReady(kind)){ showToast(kind==='invoice'?'Add a priced line in the Invoice section first':kind==='inspection'?'Add findings, photos or options first':'Add line items first'); return; }
+  if(!rhDocReady(kind)){ showToast(kind==='invoice'?'Add a priced line in the Invoice section first':kind==='countertops'?'Price the countertops first (Countertops section)':kind==='inspection'?'Add findings, photos or options first':'Add line items first'); return; }
   const w=window.open('','_blank','width=1000,height=800,scrollbars=yes'); // open now so pop-up blockers allow it
   if(!w){ showToast('Pop-up blocked — please allow pop-ups for this page'); return; }
   const html=await rhDocHtml(kind);
@@ -5957,11 +5969,11 @@ async function dlPrint(){
 // Sending the same document again replaces the PDF behind the same link.
 const RH_VIEW_URL='https://redhammergroup.github.io/redhammer-crm/estimate.html?t=';
 const RH_SEND_TITLE={inspection:'Inspection & Proposal',detailed:'Proposal',summary:'Estimate',insurance:'Insurance Estimate',
-  xactimate:'Insurance Estimate',contract_cash:'Contract',contract_ins:'Contract',invoice:'Invoice'};
+  xactimate:'Insurance Estimate',contract_cash:'Contract',contract_ins:'Contract',invoice:'Invoice',countertops:'Countertop Estimate'};
 let _rhSent=null; // {url, blob, fname, title, phone, email, name}
 
 function rhDocFooter(kind){ return kind==='inspection'?'Red Hammer Construction Group LLC  ·  325-428-7085  ·  redhammergroup.com':''; }
-function rhNotReadyMsg(kind){ return kind==='invoice'?'Add a priced line in the Invoice section first':kind==='inspection'?'Add findings, photos or options first':'Add line items first'; }
+function rhNotReadyMsg(kind){ return kind==='invoice'?'Add a priced line in the Invoice section first':kind==='countertops'?'Price the countertops first (Countertops section)':kind==='inspection'?'Add findings, photos or options first':'Add line items first'; }
 
 function dlSend(){
   const kind=dlKind();
@@ -6047,7 +6059,7 @@ async function rhSendToCustomer(kind,{fileOnly=false}={}){
     // note it, and when sending move a Retail lead to Estimate Sent
     const {data:perms}=await db.rpc('my_emp_perms'); // null for the owner
     const canStage=!perms||!!perms.edit;
-    const total=Math.round(computeTotals().grand*100)/100;
+    const total=Math.round((kind==='countertops'?ctTotalNow():computeTotals().grand)*100)/100;
     const docId='est-'+estId.slice(0,8)+'-'+kind;
     let oldPath=null;
     await rhJobMutate(jobId,j=>{
@@ -9234,7 +9246,7 @@ function switchSection(id){
   if(id==='inspection') ipRefresh();
   if(id==='contract') cnRender();
   if(id==='invoice') ivRender();
-  if(id==='countertops' && typeof ctInit==='function') ctInit();
+  if(id==='countertops' && typeof ctInit==='function'){ ctInit(); if(ctWin) ctWin.ctSetCustomer(ctCustomer()); }
   if(id==='xactimate' && typeof xactInit==='function') xactInit();
   if(id==='ai-scan' && typeof aiInit==='function') aiInit();
 }
@@ -9242,8 +9254,18 @@ function switchSection(id){
 // ═══════════════════════════════════════════════════════════════════════
 // COUNTERTOP ESTIMATOR
 // ═══════════════════════════════════════════════════════════════════════
-// Loads countertops.html the first time the section opens. Switching sections keeps the job on screen.
+// Loads countertops.html the first time the section opens (or a countertop PDF is made). Switching sections keeps the job on screen.
+// The countertop job is part of the estimate: it saves with it (data.countertops, so it reaches the CRM), loads with it,
+// and makes its own PDF (the Countertop Estimate). The page reaches the estimator through window.ctHost.
 let ctLoading=false;
+let ctWin=null;     // the Countertops page once it has loaded
+let ctState=null;   // the countertop job of the open estimate, for while the page isn't loaded yet
+let _ctReady=[];    // waiting for the page to load
+window.ctHost={
+  ready(w){ ctWin=w; ctPush(); _ctReady.splice(0).forEach(f=>f()); },
+  changed(){ rhAutosaveSoon(); },
+  pdf(){ openDownloadPdf('countertops'); },
+};
 async function ctInit(){
   const fr=document.getElementById('ct-frame');
   if(!fr||fr.dataset.ready||ctLoading) return;
@@ -9255,6 +9277,35 @@ async function ctInit(){
   }catch(e){ showToast('Could not load Countertops. Check your signal and try again.'); }
   finally{ ctLoading=false; }
 }
+function ctLoaded(){
+  if(ctWin) return Promise.resolve();
+  ctInit();
+  return new Promise((res,rej)=>{ _ctReady.push(res); setTimeout(()=>rej(new Error('Countertops didn’t load. Check your signal and try again.')),20000); });
+}
+// The customer as the estimator has it
+function ctCustomer(){
+  const v=id=>(document.getElementById(id)?.value||'').trim();
+  return {custName:v('f-name'), custPhone:v('f-phone'), custEmail:v('f-email'),
+    jobAddress:[v('f-addr'),[v('f-city'),v('f-zip')].filter(Boolean).join(' ')].filter(Boolean).join(', '),
+    estNum:v('f-estnum'), estDate:v('f-date')};
+}
+// Puts the estimate's countertop job (or a blank one) on the page
+function ctPush(){
+  if(!ctWin) return;
+  if(ctState) ctWin.applyJob(JSON.parse(JSON.stringify(ctState))); else ctWin.ctBlank();
+  ctWin.ctSetCustomer(ctCustomer());
+}
+// A new or loaded estimate: its countertop job, or none
+function ctLoad(state){ ctState=state||null; ctPush(); }
+// What gets saved with the estimate: nothing until the countertop job has a price
+function ctCollect(){
+  if(!ctWin) return ctState;
+  if(!ctWin.ctHasContent()) return null;
+  const s=ctWin.serializeJob(); delete s.savedAt; // the time would make every save look like a change
+  s.total=ctWin.ctTotal();
+  return s;
+}
+const ctTotalNow=()=>{ const s=ctCollect(); return s?(+s.total||0):0; };
 
 // ═══════════════════════════════════════════════════════════════════════
 // XACTIMATE-STYLE ESTIMATOR
