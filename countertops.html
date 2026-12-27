@@ -260,6 +260,11 @@
       <div class="rate-item hl-green"><label>Trip Charge — Customer</label><input type="number" id="tripPrice" value="100" step="5" min="0"></div>
     </div>
 
+    <div class="ct-rates-row" id="ctRatesRow" style="display:none; margin:-8px 0 18px 0;">
+      <button type="button" class="action btn-secondary" onclick="ctSaveRates()">Save these prices as the default for new estimates</button>
+      <div style="font-size:11px; color:var(--stone-600); margin-top:4px;">Saves the prices on this tab, the profit margin and minimum (tab 3), and the deposit % and terms (tab 4), for everyone.</div>
+    </div>
+
     <table>
       <thead>
         <tr>
@@ -1557,6 +1562,18 @@ function printEstimateSinglePage(){
    on the device, so one customer's job never shows up on another's estimate. */
 const HOST = (function(){ try{ return window.parent !== window && window.parent.ctHost ? window.parent.ctHost : null; }catch(e){ return null; } })();
 
+/* the prices a new estimate starts with; Gabriel saves them for everyone (shared pricing in the estimator) */
+const RATE_FIELDS = ['laborBasic','laborPremium','laborCustom','wasteFactor','kitchenSinkCost','kitchenSinkCharge','bathSinkCost','bathSinkCharge','cutoutPrice',
+  'tearoutCost','tearoutPrice','plumbCost','plumbPrice','tripCost','tripPrice','marginPct','minJobPrice','depositPct','termsText'];
+function ctApplyRates(){
+  const r = HOST && HOST.rates && HOST.rates(); if(!r) return;
+  RATE_FIELDS.forEach(id => { const el = document.getElementById(id); if(el && r[id] != null) el.value = r[id]; });
+}
+function ctSaveRates(){
+  if(!(HOST && HOST.canSetRates && HOST.canSetRates())) return;
+  const r = {}; RATE_FIELDS.forEach(id => { const el = document.getElementById(id); if(el) r[id] = el.value; });
+  HOST.saveRates(r);
+}
 function ctTotal(){ return T4.total || 0; }
 function ctHasContent(){ return ctTotal() > 0; }
 // Back to a blank job (a new estimate, or one without countertops)
@@ -1572,6 +1589,7 @@ function ctBlank(){
   document.getElementById('estStoneName').dataset.userEdited = '';
   document.getElementById('scopeList').innerHTML = 'Add sections in Tab 1 to auto-generate scope.';
   setEstimateView('simple');
+  ctApplyRates();
   isRestoring = false;
   addSection('Counter Run 1');
   document.getElementById('estDate').valueAsDate = new Date();
@@ -1632,6 +1650,7 @@ if(HOST){
   printEstimateSinglePage = function(){ HOST.pdf(); };
   printEstimateForPaper = function(){ HOST.pdf(); };
   document.getElementById('estNum').value = '';
+  if(HOST.canSetRates && HOST.canSetRates()) document.getElementById('ctRatesRow').style.display = '';
   ctBlank();
   document.getElementById('termsText').addEventListener('input', autoGrowTerms);
   HOST.ready(window);

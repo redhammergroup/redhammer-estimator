@@ -296,6 +296,10 @@ tbody tr:hover .pin-btn:not(.pinned){opacity:.8}
 .hdr-back[hidden]{display:none}
 body.rh-embed .brand-lockup{flex:1;visibility:hidden;width:0;overflow:hidden}
 body.rh-embed #install-btn{display:none}
+/* price settings for anyone but Gabriel: look, don't change */
+.rh-ro-note{display:none;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:.84rem;color:var(--text-2)}
+#settings-modal.rh-price-ro .rh-ro-note{display:block}
+#settings-modal.rh-price-ro .settings-content input,#settings-modal.rh-price-ro .settings-content select,#settings-modal.rh-price-ro .settings-content textarea,#settings-modal.rh-price-ro .settings-content button{pointer-events:none;opacity:.55}
 .save-state{font-size:.74rem;font-weight:600;color:var(--text-3);white-space:nowrap}
 .save-state.ok{color:#2E7A4C}
 .save-state.err{color:var(--brand)}
@@ -1713,6 +1717,7 @@ tbody td{padding:7px 10px}
       </div>
       <!-- Right content area (panels render inside here) -->
       <div class="settings-content">
+    <div class="rh-ro-note">&#128274; Prices are set by Gabriel and shared with everyone. You can still change a price on a single estimate.</div>
 
     <!-- TAB: Price List (existing) -->
     <div class="stab-panel active" id="stab-panel-prices">
@@ -5046,8 +5051,11 @@ function openSettings(){
     sel.appendChild(opt);
   });
   renderSettingsPrices();
-  document.getElementById('settings-modal').style.display = 'flex';
+  const m=document.getElementById('settings-modal');
+  m.classList.toggle('rh-price-ro', !rhIsOwner());
+  m.style.display = 'flex';
   openSettingsTab('prices');
+  rhPricePull().then(ok=>{ if(ok && m.style.display==='flex'){ renderSettingsPrices(); const t=document.querySelector('.settings-nav-item.active'); if(t) openSettingsTab(t.id.replace('stab-','')); } });
 }
 
 function closeSettings(){
@@ -7117,9 +7125,54 @@ async function rhAuthInit(){
   });
 }
 
+// ─── SHARED PRICING ───
+// Gabriel's prices (Price List, Labor Rates, Materials, supplier prices, countertop rates) live in the
+// shared est_settings table as 'p:' + the device key, so every phone, computer and login, inside the CRM
+// or not, uses the same ones. This device keeps a copy (the code reads that copy, so nothing else changes).
+// Only Gabriel can change them (pricing-setup.sql); for anyone else the price settings are read-only.
+// Xactimate prices and Good / Better / Best were already shared (xact_prices, option_library).
+const RH_PRICE_KEYS=['rh_trade_prices','rh_labor_rates','rh_item_catalog','rh_materials','rh_qxo_prices','rh_ct_rates'];
+const RH_OWNER='redhammer.exteriors@gmail.com';
+const rhIsOwner=()=>String(RH_AUTH.user?.email||'').toLowerCase()===RH_OWNER;
+let _rhPricePulling=false;
+// every save of a price key (wherever in the app it happens) goes to the shared copy too
+(function(){
+  const set=Storage.prototype.setItem, del=Storage.prototype.removeItem;
+  Storage.prototype.setItem=function(k,v){ set.call(this,k,v); if(this===window.localStorage&&!_rhPricePulling&&RH_PRICE_KEYS.includes(k)) rhPricePush(k,String(v)); };
+  Storage.prototype.removeItem=function(k){ del.call(this,k); if(this===window.localStorage&&!_rhPricePulling&&RH_PRICE_KEYS.includes(k)) rhPricePush(k,null); };
+})();
+async function rhPricePush(k,v){
+  if(!rhIsOwner()) return;
+  try{
+    const r = v==null ? await db.from('est_settings').delete().eq('key','p:'+k)
+                      : await db.from('est_settings').upsert({key:'p:'+k,value:v},{onConflict:'key'});
+    if(r.error) showToast('Price saved on this device only: '+r.error.message);
+  }catch(e){ showToast('Price saved on this device only. Check your signal.'); }
+}
+// brings this device up to date; the first time, Gabriel's own prices become the shared ones
+async function rhPricePull(){
+  if(!RH_AUTH.user) return false;
+  const {data,error}=await db.from('est_settings').select('key,value').in('key',RH_PRICE_KEYS.map(k=>'p:'+k));
+  if(error) return false;
+  const shared=new Map((data||[]).map(r=>[r.key.slice(2),r.value]));
+  _rhPricePulling=true;
+  try{
+    for(const k of RH_PRICE_KEYS){
+      if(shared.has(k)){ if(localStorage.getItem(k)!==shared.get(k)) localStorage.setItem(k,shared.get(k)); }
+      else if(rhIsOwner()){ const mine=localStorage.getItem(k); if(mine!=null) rhPricePush(k,mine); }
+      else localStorage.removeItem(k); // not set by Gabriel yet: everyone uses the built-in prices
+    }
+  } finally { _rhPricePulling=false; }
+  try{ updateTradePriceBadge(); }catch(_){}
+  return true;
+}
+// countertop rates: the Countertops page asks for them on a new estimate (window.ctHost.rates)
+function rhCtRates(){ try{ return JSON.parse(localStorage.getItem('rh_ct_rates')||'null'); }catch(_){ return null; } }
+
 function rhSetUser(user){
   RH_AUTH.user=user;
   if(user&&!window._xpCloudTried){ window._xpCloudTried=true; setTimeout(()=>xpCloudLoad(),0); }
+  if(user&&!window._rhPricesTried){ window._rhPricesTried=true; setTimeout(()=>rhPricePull(),0); }
   const btn=document.getElementById('auth-btn');
   if(!btn) return;
   btn.classList.toggle('auth-in', !!user);
@@ -9266,6 +9319,9 @@ window.ctHost={
   ready(w){ ctWin=w; ctPush(); _ctReady.splice(0).forEach(f=>f()); },
   changed(){ rhAutosaveSoon(); },
   pdf(){ openDownloadPdf('countertops'); },
+  rates(){ return rhCtRates(); },
+  canSetRates(){ return rhIsOwner(); },
+  saveRates(r){ localStorage.setItem('rh_ct_rates', JSON.stringify(r)); showToast('Countertop prices saved as the default for new estimates'); },
 };
 async function ctInit(){
   const fr=document.getElementById('ct-frame');
