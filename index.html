@@ -883,9 +883,8 @@ tbody td{padding:7px 10px}
 .pr-tray-hd{display:flex;justify-content:space-between;align-items:center;font-size:.72rem;font-weight:600;color:var(--text-2);margin-bottom:6px;gap:6px}
 .pr-tray-hd label{font-weight:500;display:flex;gap:4px;align-items:center}
 .pr-tray-tools{display:flex;gap:10px;align-items:center}
-.ai-btn{position:absolute;z-index:40;display:none;align-items:center;gap:4px;padding:3px 8px;font:500 .7rem/1.4 inherit;font-family:inherit;color:var(--text-2);background:var(--surface);border:1px solid var(--border);border-radius:12px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.ai-btn{display:flex;align-self:flex-end;margin:4px 0 0 auto;width:max-content;align-items:center;gap:4px;padding:4px 10px;font:500 .72rem/1.4 inherit;font-family:inherit;color:var(--text-2);background:var(--surface);border:1px solid var(--border);border-radius:12px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.08);touch-action:manipulation}
 .ai-btn:hover{color:var(--brand);border-color:var(--brand)}
-.ai-btn.show{display:inline-flex}
 .ai-btn.busy{pointer-events:none;opacity:.75}
 .ai-sugg{margin:6px 0 4px;padding:9px 11px;border:1px solid var(--border);border-left:3px solid var(--brand);background:var(--surface-2);font-size:.8rem;color:var(--text-1);display:flex;flex-direction:column;gap:8px}
 .ai-sugg-text{white-space:pre-wrap;line-height:1.5}
@@ -4307,34 +4306,23 @@ function ivHtml(){
 
 // ─── AI POLISH: rewrites the Inspection & Proposal text so it reads well for the customer ───
 // Runs through the Supabase Edge Function "polish" (the Anthropic key lives there, never on this page).
-// One floating button follows whichever tagged box (textarea[data-ai]) has focus.
-let aiBtn=null, aiTarget=null, aiHideT=0;
+// Every tagged box (textarea[data-ai]) gets its own Polish button right under it, so it works
+// inside scrolling panels and on touch screens. Boxes drawn later (panels re-render) get one too.
 function aiInitPolish(){
-  if(aiBtn) return;
-  aiBtn=document.createElement('button');
-  aiBtn.type='button'; aiBtn.className='ai-btn'; aiBtn.title='Rewrite this so it reads clearly for the customer';
-  aiBtn.innerHTML='&#10024; Polish';
-  aiBtn.addEventListener('mousedown',e=>e.preventDefault()); // keep the box focused
-  aiBtn.addEventListener('click',()=>{ if(aiTarget) aiPolish(aiTarget); });
-  document.body.appendChild(aiBtn);
-  document.addEventListener('focusin',e=>{ const t=e.target.closest?.('textarea[data-ai]'); if(t){ clearTimeout(aiHideT); aiTarget=t; aiPlace(); } });
-  document.addEventListener('focusout',e=>{ if(e.target===aiTarget) aiHideT=setTimeout(()=>{ if(!aiBtn.classList.contains('busy')){ aiBtn.classList.remove('show'); aiTarget=null; } },150); });
-  document.addEventListener('input',e=>{ if(e.target===aiTarget) aiPlace(); });
-  window.addEventListener('resize',aiPlace);
-  document.addEventListener('mouseup',()=>{ if(aiTarget) setTimeout(aiPlace,0); }); // textarea resize handle
+  aiAttachAll();
+  new MutationObserver(aiAttachAll).observe(document.body,{childList:true,subtree:true});
 }
-// Only offered once there's something worth rewriting (more than a bare bullet).
+function aiAttachAll(){
+  document.querySelectorAll('textarea[data-ai]:not([data-ai-ready])').forEach(t=>{
+    t.dataset.aiReady='1';
+    const b=document.createElement('button');
+    b.type='button'; b.className='ai-btn'; b.title='Rewrite this in professional wording for the homeowner';
+    b.innerHTML='&#10024; Polish wording';
+    b.addEventListener('click',e=>{ e.preventDefault(); aiPolish(t,b); });
+    t.insertAdjacentElement('afterend',b);
+  });
+}
 function aiHasText(t){ return t.value.replace(/[•\s-]/g,'').length>=3; }
-function aiPlace(){
-  if(!aiBtn) return;
-  const t=aiTarget;
-  if(!t||!document.body.contains(t)||!t.offsetParent||!aiHasText(t)){ if(!aiBtn.classList.contains('busy')) aiBtn.classList.remove('show'); return; }
-  const r=t.getBoundingClientRect();
-  aiBtn.classList.add('show');
-  const w=aiBtn.offsetWidth||70, h=aiBtn.offsetHeight||22;
-  aiBtn.style.left=(window.scrollX+r.right-w-8)+'px';
-  aiBtn.style.top=(window.scrollY+r.bottom-h-8)+'px';
-}
 // Short context for the AI, e.g. the area or option name.
 function aiLabel(t){
   const kind=t.dataset.ai;
@@ -4342,16 +4330,18 @@ function aiLabel(t){
   if(kind==='option'){ const c=t.closest('.po-opt'); return [c?.querySelector('.po-k span')?.textContent,c?.querySelector('input.pr-input')?.value].filter(Boolean).join(' – '); }
   return '';
 }
-function aiBox(t){
-  let box=t.nextElementSibling;
-  if(!box||!box.classList.contains('ai-sugg')){ box=document.createElement('div'); box.className='ai-sugg'; t.insertAdjacentElement('afterend',box); }
+function aiBox(t,btn){
+  const at=btn||t;
+  let box=at.nextElementSibling;
+  if(!box||!box.classList.contains('ai-sugg')){ box=document.createElement('div'); box.className='ai-sugg'; at.insertAdjacentElement('afterend',box); }
   return box;
 }
-async function aiPolish(t){
-  if(!aiHasText(t)) return;
+async function aiPolish(t,btn){
+  if(btn.classList.contains('busy')) return;
+  if(!aiHasText(t)){ showToast('Type your notes in the box first, then Polish'); t.focus(); return; }
   if(!(await prSignedIn())){ showToast('Sign in to use Polish'); return; }
   const before=t.value;
-  aiBtn.classList.add('busy'); aiBtn.innerHTML='&#10024; Polishing…';
+  btn.classList.add('busy'); btn.innerHTML='&#10024; Polishing…';
   let text='', err='';
   try{
     const {data,error}=await db.functions.invoke('polish',{body:{kind:t.dataset.ai,text:before,label:aiLabel(t)}});
@@ -4362,9 +4352,9 @@ async function aiPolish(t){
     }else text=String(data?.text||'').trim();
     if(!err&&!text) err='The AI sent back nothing. Try again.';
   }catch(e){ err="AI polish isn't set up yet."; }
-  aiBtn.classList.remove('busy'); aiBtn.innerHTML='&#10024; Polish';
+  btn.classList.remove('busy'); btn.innerHTML='&#10024; Polish wording';
   if(!document.body.contains(t)) return; // the panel was redrawn meanwhile
-  const box=aiBox(t);
+  const box=aiBox(t,btn);
   if(err){
     box.className='ai-sugg err';
     box.innerHTML=`<div class="ai-sugg-text">${escHtml(err)}</div><div class="ai-sugg-row"><button type="button" class="link-btn">Close</button></div>`;
